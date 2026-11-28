@@ -1,9 +1,21 @@
 export type RangeKey = '1M' | '3M' | '6M' | '1Y';
 
+/** The combined balance at the end of a day. */
+export interface NetWorthPoint {
+  date: Date;
+  value: number;
+}
+
+/** The combined balance of the accounts in one currency over time, one point per day. */
+export interface NetWorthSeries {
+  currency: string | null;
+  points: NetWorthPoint[];
+}
+
 /**
- * Number of trailing daily points each range keeps. The series is one point per
- * day (see {@link buildNetWorthHistory}), so slicing the last N entries is the
- * same as keeping the last N days. "1Y" (365) covers the full capped series.
+ * Number of trailing daily points each range keeps. The series has one point per
+ * day, so slicing the last N entries is the same as keeping the last N days. "1Y"
+ * (365) covers the whole series the server returns.
  */
 const RANGE_DAYS: Record<RangeKey, number> = {
   '1M': 30,
@@ -40,16 +52,11 @@ export interface NetWorthChange {
 }
 
 /**
- * Keeps only the trailing entries for the given range. Entry order is chronological
- * (insertion order), so this yields the most recent `RANGE_DAYS[range]` days; when
+ * Keeps the most recent `RANGE_DAYS[range]` points of a chronological series; when
  * fewer days exist, the whole series is returned.
  */
-export function sliceRange(
-  dataByLabel: Record<string, number>,
-  range: RangeKey
-): Record<string, number> {
-  const entries = Object.entries(dataByLabel);
-  return Object.fromEntries(entries.slice(-RANGE_DAYS[range]));
+export function sliceRange(points: NetWorthPoint[], range: RangeKey): NetWorthPoint[] {
+  return points.slice(-RANGE_DAYS[range]);
 }
 
 /**
@@ -57,15 +64,13 @@ export function sliceRange(
  * The percentage is relative to |first| so the sign reflects the direction of the
  * change even when the starting balance is negative.
  */
-export function computeChange(dataByLabel: Record<string, number>): NetWorthChange {
-  const values = Object.values(dataByLabel);
-
-  if (values.length === 0) {
+export function computeChange(points: NetWorthPoint[]): NetWorthChange {
+  if (points.length === 0) {
     return { current: 0, change: 0, changePct: null, direction: 'flat' };
   }
 
-  const current = values[values.length - 1];
-  const first = values[0];
+  const current = points[points.length - 1].value;
+  const first = points[0].value;
   const change = round2(current - first);
   const changePct = first !== 0 ? round2((change / Math.abs(first)) * 100) : null;
   const direction: ChangeDirection = change > 0 ? 'up' : change < 0 ? 'down' : 'flat';

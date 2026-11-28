@@ -1,18 +1,18 @@
-import { computeChange, sliceRange } from './netWorthRange';
+import { computeChange, NetWorthPoint, sliceRange } from './netWorthRange';
 
-/** Builds a daily series of `count` sequential values keyed by an index label. */
-function series(values: number[]): Record<string, number> {
-  return Object.fromEntries(values.map((value, index) => [`day-${index}`, value]));
+/** Builds a daily series with the given values, starting on Jan 1, 2026. */
+function series(values: number[]): NetWorthPoint[] {
+  return values.map((value, index) => ({ date: new Date(2026, 0, 1 + index), value }));
 }
 
 describe('sliceRange', () => {
   it('keeps only the trailing days for the range', () => {
     const data = series(Array.from({ length: 400 }, (_, index) => index));
 
-    expect(Object.keys(sliceRange(data, '1M'))).toHaveLength(30);
-    expect(Object.keys(sliceRange(data, '3M'))).toHaveLength(90);
-    expect(Object.keys(sliceRange(data, '6M'))).toHaveLength(180);
-    expect(Object.keys(sliceRange(data, '1Y'))).toHaveLength(365);
+    expect(sliceRange(data, '1M')).toHaveLength(30);
+    expect(sliceRange(data, '3M')).toHaveLength(90);
+    expect(sliceRange(data, '6M')).toHaveLength(180);
+    expect(sliceRange(data, '1Y')).toHaveLength(365);
   });
 
   it('returns the whole series when fewer days exist than the range', () => {
@@ -24,7 +24,7 @@ describe('sliceRange', () => {
     const data = series([10, 20, 30, 40]);
     const sliced = sliceRange(data, '1M');
     // 1M keeps 30 days; with only 4 present the last value must still be the newest.
-    expect(Object.values(sliced).at(-1)).toBe(40);
+    expect(sliced.at(-1)?.value).toBe(40);
   });
 });
 
@@ -64,7 +64,7 @@ describe('computeChange', () => {
   });
 
   it('handles an empty series', () => {
-    expect(computeChange({})).toEqual({
+    expect(computeChange([])).toEqual({
       current: 0,
       change: 0,
       changePct: null,

@@ -30,6 +30,7 @@ public static class ServiceCollectionExtensions
                 .AddScoped<AuthenticationRequestRepository>()
                 .AddScoped<BankingInstitutionRepository>()
                 .AddScoped<TransactionRepository>()
+                .AddScoped<NetWorthRepository>()
                 .AddScoped<ThirdPartyDataRetrievalMetadataRepository>();
         }
 

@@ -43,6 +43,7 @@ const config: CodegenConfig = {
          * Map custom scalars to their TypeScript runtime equivalents
          */
         scalars: {
+          Date: 'Date',
           DateTime: 'Date',
           Decimal: 'number',
         },
@@ -52,9 +53,11 @@ const config: CodegenConfig = {
       plugins: ['@homebound/graphql-typescript-scalar-type-policies'],
       config: {
         scalars: {
+          Date: 'Date',
           DateTime: 'Date',
         },
         scalarTypePolicies: {
+          Date: '../type-policies/Date.js#dateTypePolicy',
           DateTime: '../type-policies/DateTime.js#dateTimeTypePolicy',
         },
       },

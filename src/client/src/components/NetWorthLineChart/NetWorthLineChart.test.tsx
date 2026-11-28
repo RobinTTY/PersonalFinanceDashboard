@@ -1,6 +1,12 @@
 import { render } from '@test-utils';
+import { formatDate } from '@utility';
 import * as echarts from 'echarts/core';
 import { NetWorthLineChart } from './NetWorthLineChart';
+
+/** One point on the first day of each month of 2026. */
+function monthlyPoints(values: number[]) {
+  return values.map((value, index) => ({ date: new Date(2026, index, 1), value }));
+}
 
 const chartMock = vi.hoisted(() => ({
   setOption: vi.fn(),
@@ -26,24 +32,14 @@ describe('NetWorthLineChart', () => {
   });
 
   it('initializes ECharts and applies axis/series options', () => {
-    render(
-      <NetWorthLineChart
-        dataByLabel={{
-          Oct: 12400,
-          Nov: 12950,
-          Dec: 13100,
-          Jan: 13820,
-          Feb: 14210,
-          Mar: 14940,
-        }}
-      />
-    );
+    const points = monthlyPoints([12400, 12950, 13100, 13820, 14210, 14940]);
+    render(<NetWorthLineChart points={points} />);
 
     expect(echarts.init).toHaveBeenCalledTimes(1);
     expect(chartMock.setOption).toHaveBeenCalledWith(
       expect.objectContaining({
         xAxis: expect.objectContaining({
-          data: ['Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar'],
+          data: points.map((point) => formatDate(point.date)),
         }),
         yAxis: expect.objectContaining({
           min: 12000,
@@ -63,7 +59,7 @@ describe('NetWorthLineChart', () => {
   });
 
   it('resizes chart on window resize and disposes on unmount', () => {
-    const { unmount } = render(<NetWorthLineChart dataByLabel={{ Jan: 12000, Feb: 13000 }} />);
+    const { unmount } = render(<NetWorthLineChart points={monthlyPoints([12000, 13000])} />);
 
     window.dispatchEvent(new Event('resize'));
     expect(chartMock.resize).toHaveBeenCalledTimes(1);
@@ -73,7 +69,7 @@ describe('NetWorthLineChart', () => {
   });
 
   it('does not initialize chart when data is empty', () => {
-    render(<NetWorthLineChart dataByLabel={{}} />);
+    render(<NetWorthLineChart points={[]} />);
     expect(echarts.init).not.toHaveBeenCalled();
   });
 });

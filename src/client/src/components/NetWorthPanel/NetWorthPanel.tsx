@@ -5,6 +5,7 @@ import { Badge, Group, SegmentedControl, Stack, Text } from '@mantine/core';
 import { NetWorthLineChart } from '@/components/NetWorthLineChart/NetWorthLineChart';
 import {
   computeChange,
+  NetWorthSeries,
   RANGE_LABELS,
   RANGE_OPTIONS,
   RangeKey,
@@ -12,9 +13,8 @@ import {
 } from './utility/netWorthRange';
 
 interface NetWorthPanelProps {
-  /** Full daily balance series keyed by date label. */
-  dataByLabel: Record<string, number>;
-  currency?: string | null;
+  /** The daily balances, one series per currency. The first one is shown initially. */
+  history: NetWorthSeries[];
   height?: number;
   defaultRange?: RangeKey;
 }
@@ -34,15 +34,15 @@ export function NetWorthLabel() {
   );
 }
 
-export function NetWorthPanel({
-  dataByLabel,
-  currency,
-  height = 320,
-  defaultRange = '3M',
-}: NetWorthPanelProps) {
+export function NetWorthPanel({ history, height = 320, defaultRange = '3M' }: NetWorthPanelProps) {
   const [range, setRange] = useState<RangeKey>(defaultRange);
+  const [selectedCurrency, setSelectedCurrency] = useState<string>();
 
-  const visible = useMemo(() => sliceRange(dataByLabel, range), [dataByLabel, range]);
+  // Currencies aren't converted, so only one is shown at a time
+  const series = history.find((entry) => currencyKey(entry) === selectedCurrency) ?? history[0];
+  const currency = series?.currency ?? null;
+  const points = series?.points;
+  const visible = useMemo(() => sliceRange(points ?? [], range), [points, range]);
   const { current, change, changePct, direction } = useMemo(
     () => computeChange(visible),
     [visible]
@@ -76,18 +76,38 @@ export function NetWorthPanel({
           </Group>
         </Stack>
 
-        <SegmentedControl
-          size="sm"
-          radius="md"
-          value={range}
-          onChange={(value) => setRange(value as RangeKey)}
-          data={RANGE_OPTIONS}
-        />
+        <Group gap="xs" justify="flex-end">
+          {history.length > 1 && (
+            <SegmentedControl
+              size="sm"
+              radius="md"
+              aria-label="Currency"
+              value={series ? currencyKey(series) : undefined}
+              onChange={setSelectedCurrency}
+              data={history.map((entry) => ({
+                label: entry.currency ?? 'No currency',
+                value: currencyKey(entry),
+              }))}
+            />
+          )}
+          <SegmentedControl
+            size="sm"
+            radius="md"
+            aria-label="Range"
+            value={range}
+            onChange={(value) => setRange(value as RangeKey)}
+            data={RANGE_OPTIONS}
+          />
+        </Group>
       </Group>
 
-      <NetWorthLineChart dataByLabel={visible} currency={currency} height={height} />
+      <NetWorthLineChart points={visible} currency={currency} height={height} />
     </Stack>
   );
+}
+
+function currencyKey(series: NetWorthSeries): string {
+  return series.currency ?? '';
 }
 
 function formatSigned(value: number): string {

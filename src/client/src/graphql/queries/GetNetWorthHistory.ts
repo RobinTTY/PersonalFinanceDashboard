@@ -6,16 +6,16 @@ export const GetNetWorthHistory: TypedDocumentNode<GetNetWorthHistoryQuery> = gq
     bankAccounts(first: 50, where: { includeInAnalytics: { eq: true } }) {
       nodes {
         id
-        balance
-        currency
         syncStatus {
           state
         }
-        transactions {
-          valueDate
-          amount
-          status
-        }
+      }
+    }
+    netWorthHistory {
+      currency
+      points {
+        date
+        value
       }
     }
   }

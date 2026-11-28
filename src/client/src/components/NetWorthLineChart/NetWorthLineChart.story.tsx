@@ -3,18 +3,14 @@ import { NetWorthLineChart } from './NetWorthLineChart';
 
 export default { title: 'Dashboard/NetWorthLineChart' };
 
+const values = [12400, 12950, 13100, 13820, 14210, 14940];
+
 export function Usage() {
   return (
     <ComponentPreview canvas={{ center: true, maxWidth: 720 }} withSpacing>
       <NetWorthLineChart
-        dataByLabel={{
-          Oct: 12400,
-          Nov: 12950,
-          Dec: 13100,
-          Jan: 13820,
-          Feb: 14210,
-          Mar: 14940,
-        }}
+        points={values.map((value, index) => ({ date: new Date(2026, index, 1), value }))}
+        currency="EUR"
       />
     </ComponentPreview>
   );

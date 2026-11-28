@@ -1,16 +1,18 @@
 import { useEffect, useRef } from 'react';
-import { formatMoney } from '@utility';
+import { formatDate, formatMoney } from '@utility';
 import { LineChart } from 'echarts/charts';
 import { GridComponent, TooltipComponent } from 'echarts/components';
 import * as echarts from 'echarts/core';
 import { SVGRenderer } from 'echarts/renderers';
 import { useComputedColorScheme } from '@mantine/core';
+import type { NetWorthPoint } from '@/components/NetWorthPanel/utility/netWorthRange';
 
 // Only the used parts of ECharts end up in the bundle
 echarts.use([LineChart, GridComponent, TooltipComponent, SVGRenderer]);
 
 interface NetWorthLineChartProps {
-  dataByLabel: Record<string, number>;
+  /** The balance of each day, the oldest first. */
+  points: NetWorthPoint[];
   seriesName?: string;
   height?: number;
   /** ISO currency code used to format tooltip values (e.g. "EUR"). */
@@ -49,7 +51,7 @@ const PALETTES = {
 } as const;
 
 export function NetWorthLineChart({
-  dataByLabel,
+  points,
   seriesName = 'Combined Accounts',
   height = 320,
   currency,
@@ -58,15 +60,13 @@ export function NetWorthLineChart({
   const colorScheme = useComputedColorScheme('light');
 
   useEffect(() => {
-    const entries = Object.entries(dataByLabel);
-
-    if (!chartContainerRef.current || entries.length === 0) {
+    if (!chartContainerRef.current || points.length === 0) {
       return;
     }
 
     const palette = PALETTES[colorScheme];
-    const labels = entries.map(([label]) => label);
-    const data = entries.map(([, value]) => value);
+    const labels = points.map((point) => formatDate(point.date));
+    const data = points.map((point) => point.value);
 
     const minDataPoint = Math.min(...data);
     const maxDataPoint = Math.max(...data);
@@ -190,7 +190,7 @@ export function NetWorthLineChart({
       window.removeEventListener('resize', handleResize);
       chart.dispose();
     };
-  }, [dataByLabel, seriesName, height, currency, colorScheme]);
+  }, [points, seriesName, height, currency, colorScheme]);
 
   return <div ref={chartContainerRef} style={{ width: '100%', height }} />;
 }

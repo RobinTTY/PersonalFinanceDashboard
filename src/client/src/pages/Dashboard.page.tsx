@@ -1,12 +1,7 @@
-import { useMemo } from 'react';
 import { useQuery } from '@apollo/client/react';
 import { GetNetWorthHistory } from '@graphql-queries/GetNetWorthHistory';
 import { IconAlertCircle } from '@tabler/icons-react';
 import { Alert, Card, Center, Loader, Stack, Text } from '@mantine/core';
-import {
-  buildNetWorthHistory,
-  NetWorthAccount,
-} from '@/components/NetWorthLineChart/utility/buildNetWorthHistory';
 import { NetWorthLabel, NetWorthPanel } from '@/components/NetWorthPanel/NetWorthPanel';
 import { SyncStatusAlert } from '@/components/SyncStatusIndicator/SyncStatusAlert';
 
@@ -17,27 +12,17 @@ export function DashboardPage() {
     context: { notifyOnError: false },
   });
 
-  const accounts = useMemo<NetWorthAccount[]>(
-    () =>
-      (data?.bankAccounts?.nodes ?? []).map((account) => ({
-        balance: account.balance,
-        currency: account.currency,
-        transactions: account.transactions,
-      })),
-    [data]
-  );
-
-  const { dataByLabel, currency } = useMemo(() => buildNetWorthHistory(accounts), [accounts]);
+  const history = data?.netWorthHistory ?? [];
   const syncStates = (data?.bankAccounts?.nodes ?? []).map((account) => account.syncStatus.state);
 
-  const hasData = accounts.length > 0 && !loading && !error;
+  const hasData = history.length > 0 && !loading && !error;
 
   return (
     <Stack>
       <SyncStatusAlert states={syncStates} />
       <Card withBorder radius="md" padding="lg">
         {hasData ? (
-          <NetWorthPanel dataByLabel={dataByLabel} height={CHART_HEIGHT} currency={currency} />
+          <NetWorthPanel history={history} height={CHART_HEIGHT} />
         ) : (
           <Stack gap="lg">
             <NetWorthLabel />

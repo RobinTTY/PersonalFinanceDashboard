@@ -12,6 +12,8 @@ export type Scalars = {
   Boolean: { input: boolean; output: boolean; }
   Int: { input: number; output: number; }
   Float: { input: number; output: number; }
+  /** The `Date` scalar represents an ISO-8601 compliant date type. */
+  Date: { input: Date; output: Date; }
   /** The `DateTime` scalar represents an ISO-8601 compliant date time type. */
   DateTime: { input: Date; output: Date; }
   /** The `Decimal` scalar type represents a decimal floating-point number. */
@@ -553,6 +555,18 @@ export type MutationUpdateTransactionArgs = {
   input: UpdateTransactionInput;
 };
 
+export type NetWorthPoint = {
+  __typename: 'NetWorthPoint';
+  date: Scalars['Date']['output'];
+  value: Scalars['Decimal']['output'];
+};
+
+export type NetWorthSeries = {
+  __typename: 'NetWorthSeries';
+  currency: Maybe<Scalars['String']['output']>;
+  points: Array<NetWorthPoint>;
+};
+
 /** Information about pagination in a connection. */
 export type PageInfo = {
   __typename: 'PageInfo';
@@ -581,6 +595,12 @@ export type Query = {
   bankingInstitution: Maybe<BankingInstitution>;
   /** Look up banking institutions. */
   bankingInstitutions: Maybe<BankingInstitutionsConnection>;
+  /**
+   * Look up the combined balance of the accounts included in analytics at the end of each day, from the day of
+   * the earliest transaction up to today (UTC) but at most 365 days. There is one series per currency, the one
+   * with the most accounts first.
+   */
+  netWorthHistory: Array<NetWorthSeries>;
   /** Look up transactions. */
   transactions: Maybe<TransactionsConnection>;
   /** Look up transactions of an account. */
@@ -962,7 +982,7 @@ export type GetBankingInstitutionsQuery = { bankingInstitutions: { __typename: '
 export type GetNetWorthHistoryQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type GetNetWorthHistoryQuery = { bankAccounts: { __typename: 'BankAccountsConnection', nodes: Array<{ __typename: 'BankAccount', id: unknown | null, balance: number | null, currency: string | null, syncStatus: { __typename: 'SyncStatus', state: SyncState }, transactions: Array<{ __typename: 'Transaction', valueDate: Date | null, amount: number, status: TransactionStatus }> }> | null } | null };
+export type GetNetWorthHistoryQuery = { bankAccounts: { __typename: 'BankAccountsConnection', nodes: Array<{ __typename: 'BankAccount', id: unknown | null, syncStatus: { __typename: 'SyncStatus', state: SyncState } }> | null } | null, netWorthHistory: Array<{ __typename: 'NetWorthSeries', currency: string | null, points: Array<{ __typename: 'NetWorthPoint', date: Date, value: number }> }> };
 
 export type GetTransactionsByAccountIdQueryVariables = Exact<{
   accountId: Scalars['UUID']['input'];
