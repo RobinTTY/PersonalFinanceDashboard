@@ -20,6 +20,7 @@ import {
 import { ReconnectInstitution } from '@/components/AddAccountModal/AddAccountModal';
 import { IncludeInAnalyticsSwitch } from '@/components/IncludeInAnalyticsSwitch/IncludeInAnalyticsSwitch';
 import { SyncStatusIndicator } from '@/components/SyncStatusIndicator/SyncStatusIndicator';
+import { useNow } from '@/hooks/useNow';
 import classes from './ConnectedBanksSection.module.css';
 
 type AuthRequestWithAccounts = AuthRequestWithAccountsFragment;
@@ -59,23 +60,24 @@ export function getConnectionInstitution(bank: AuthRequestWithAccounts) {
  * Shows when the access of an active or expired connection ends, highlighted once it's close.
  */
 function AccessExpiry({ bank }: { bank: AuthRequestWithAccounts }) {
+  const now = useNow();
   if (bank.status !== AuthenticationStatus.Active && bank.status !== AuthenticationStatus.Expired) {
     return null;
   }
 
   const expiresAt = bank.accessExpiresAt;
-  const remaining = expiresAt.getTime() - Date.now();
+  const remaining = expiresAt.getTime() - now.getTime();
   if (remaining <= 0) {
     return (
       <Text size="xs" c="red">
-        Access expired {formatRelativeTime(expiresAt)}
+        Access expired {formatRelativeTime(expiresAt, now)}
       </Text>
     );
   }
 
   return (
     <Text size="xs" c={remaining < EXPIRY_WARNING_DAYS * DAY ? 'orange' : 'dimmed'}>
-      Access expires {formatRelativeTime(expiresAt)}
+      Access expires {formatRelativeTime(expiresAt, now)}
     </Text>
   );
 }

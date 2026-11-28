@@ -1,7 +1,7 @@
 import { MockLink } from '@apollo/client/testing';
 import { MockedProvider } from '@apollo/client/testing/react';
 import type { AuthenticationStatus, GetAuthRequestWithAccountsQuery } from '@graphql-types/graphql';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
 import { createCache } from '@/graphql/cache';
 import { GetAuthRequestWithAccounts } from '@/graphql/queries/GetAuthRequestWithAccounts';
@@ -47,6 +47,9 @@ function renderStep(
   );
 }
 
+/** Lets the given time pass, with React processing the updates of the checks made meanwhile. */
+const advance = (milliseconds: number) => act(() => vi.advanceTimersByTimeAsync(milliseconds));
+
 describe('AuthenticateBankStep', () => {
   beforeEach(() => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -60,10 +63,10 @@ describe('AuthenticateBankStep', () => {
     const onAuthenticated = vi.fn();
     renderStep([statusResponse('ACTIVE')], { onAuthenticated });
 
-    await vi.advanceTimersByTimeAsync(29_000);
+    await advance(29_000);
     expect(screen.queryByText(SUCCESS)).not.toBeInTheDocument();
 
-    await vi.advanceTimersByTimeAsync(1_000);
+    await advance(1_000);
     expect(await screen.findByText(SUCCESS)).toBeInTheDocument();
     expect(onAuthenticated).toHaveBeenCalledTimes(1);
   });
@@ -71,11 +74,36 @@ describe('AuthenticateBankStep', () => {
   it('checks again after a longer delay while the access is pending', async () => {
     renderStep([statusResponse('PENDING'), statusResponse('ACTIVE')]);
 
-    await vi.advanceTimersByTimeAsync(30_000);
-    await vi.advanceTimersByTimeAsync(59_000);
+    await advance(30_000);
+    await advance(59_000);
     expect(screen.queryByText(SUCCESS)).not.toBeInTheDocument();
 
-    await vi.advanceTimersByTimeAsync(1_000);
+    await advance(1_000);
+    expect(await screen.findByText(SUCCESS)).toBeInTheDocument();
+  });
+
+  it('keeps checking while the status stays the same', async () => {
+    renderStep([statusResponse('PENDING'), statusResponse('PENDING'), statusResponse('ACTIVE')]);
+
+    await advance(30_000 + 60_000 + 120_000);
+
+    expect(await screen.findByText(SUCCESS)).toBeInTheDocument();
+  });
+
+  it('keeps checking after a check failed', async () => {
+    renderStep([
+      {
+        request: {
+          query: GetAuthRequestWithAccounts,
+          variables: { authenticationId: AUTHENTICATION_ID },
+        },
+        error: new Error('Network error'),
+      },
+      statusResponse('ACTIVE'),
+    ]);
+
+    await advance(30_000 + 60_000);
+
     expect(await screen.findByText(SUCCESS)).toBeInTheDocument();
   });
 
@@ -88,7 +116,9 @@ describe('AuthenticateBankStep', () => {
   it('reports an incomplete authentication when the user confirms too early', async () => {
     renderStep([statusResponse('PENDING')]);
 
-    fireEvent.click(screen.getByRole('button', { name: /completed the authentication/ }));
+    await act(async () =>
+      fireEvent.click(screen.getByRole('button', { name: /completed the authentication/ }))
+    );
 
     expect(await screen.findByText('Authentication Not Completed')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open GoCardless authentication' })).toHaveAttribute(

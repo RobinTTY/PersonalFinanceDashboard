@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useMutation } from '@apollo/client/react';
 import { Button, CloseButton, Modal, Stack, Text, Title } from '@mantine/core';
 import { useFlushAnalyticsRefetchOnClose } from '@/components/IncludeInAnalyticsSwitch/DeferredAnalyticsRefetch';
@@ -33,49 +33,35 @@ interface AddAccountModalProps {
   reconnect?: ReconnectInstitution;
 }
 
-export function AddAccountModal({ opened, onClose, pendingAuth, reconnect }: AddAccountModalProps) {
-  useFlushAnalyticsRefetchOnClose(opened);
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+export function AddAccountModal(props: AddAccountModalProps) {
+  useFlushAnalyticsRefetchOnClose(props.opened);
+
+  // Starts over when opened for another pending authentication or bank to reconnect
+  return (
+    <AddAccountFlow key={props.pendingAuth?.authenticationId ?? props.reconnect?.id} {...props} />
+  );
+}
+
+function AddAccountFlow({ opened, onClose, pendingAuth, reconnect }: AddAccountModalProps) {
+  // A pending authentication continues where the user left for their bank
+  const [step, setStep] = useState<1 | 2 | 3>(pendingAuth ? 3 : reconnect ? 2 : 1);
   const [selectedType, setSelectedAccountType] = useState<AccountType | undefined>(undefined);
-  const [selectedBank, setSelectedBank] = useState<string | undefined>(undefined);
+  const [selectedBank, setSelectedBank] = useState<string | undefined>(reconnect?.id);
   const [authState, setAuthState] = useState<{
     id: string | undefined;
     link: string | undefined;
     isAuthenticated: boolean;
     autoCheck: boolean;
   }>({
-    id: undefined,
-    link: undefined,
+    id: pendingAuth?.authenticationId,
+    link: pendingAuth?.authenticationLink,
     isAuthenticated: false,
-    autoCheck: false,
+    autoCheck: pendingAuth !== undefined,
   });
 
   const [createAuthenticationRequest, { loading: createAuthLoading }] = useMutation(
     CreateAuthenticationRequest
   );
-
-  /**
-   * If the user has completed the GoCardless authentication flow but hasn't returned to the app yet, we can detect that via localStorage and skip them directly to the final step of the flow.
-   * By storing the pending authentication state in localStorage, we can check for it when the modal opens and update the UI accordingly.
-   */
-  useEffect(() => {
-    if (pendingAuth) {
-      setAuthState({
-        id: pendingAuth.authenticationId,
-        link: pendingAuth.authenticationLink,
-        isAuthenticated: false,
-        autoCheck: true,
-      });
-      setStep(3);
-    }
-  }, [pendingAuth]);
-
-  useEffect(() => {
-    if (opened && reconnect) {
-      setSelectedBank(reconnect.id);
-      setStep(2);
-    }
-  }, [opened, reconnect]);
 
   const handleSynchronizeWithBank = async () => {
     if (!selectedBank) {

@@ -7,6 +7,10 @@ import { SyncStatusDot, SyncStatusIndicator } from './SyncStatusIndicator';
 
 const HOUR = 60 * 60 * 1000;
 
+// Relative to when the stories load, so the shown times stay realistic
+const loadedAt = Date.now();
+const hoursFromNow = (hours: number) => new Date(loadedAt + hours * HOUR);
+
 export default { title: 'Accounts/SyncStatus' };
 
 export function Indicator() {
@@ -16,7 +20,7 @@ export function Indicator() {
         <SyncStatusIndicator
           status={{
             state: SyncState.UpToDate,
-            lastSuccessfulSync: new Date(Date.now() - 2 * HOUR),
+            lastSuccessfulSync: hoursFromNow(-2),
             lastError: null,
             nextRetry: null,
           }}
@@ -24,15 +28,15 @@ export function Indicator() {
         <SyncStatusIndicator
           status={{
             state: SyncState.Retrying,
-            lastSuccessfulSync: new Date(Date.now() - 26 * HOUR),
+            lastSuccessfulSync: hoursFromNow(-26),
             lastError: 'Rate limit exceeded. Too many requests',
-            nextRetry: new Date(Date.now() + 2 * HOUR),
+            nextRetry: hoursFromNow(2),
           }}
         />
         <SyncStatusIndicator
           status={{
             state: SyncState.NeedsReauthentication,
-            lastSuccessfulSync: new Date(Date.now() - 72 * HOUR),
+            lastSuccessfulSync: hoursFromNow(-72),
             lastError: null,
             nextRetry: null,
           }}

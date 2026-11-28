@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLazyQuery } from '@apollo/client/react';
 import { Stack } from '@mantine/core';
 import { GetAuthRequestWithAccounts } from '@/graphql/queries/GetAuthRequestWithAccounts';
-import { AuthenticationStatus } from '@/graphql/types/graphql';
+import { AuthenticationStatus, GetAuthRequestWithAccountsQuery } from '@/graphql/types/graphql';
 import { BankAuthenticationFailed } from './sub-components/BankAuthenticationFailed/BankAuthenticationFailed';
 import { BankAuthenticationPending } from './sub-components/BankAuthenticationPending/BankAuthenticationPending';
 import { BankAuthenticationSuccess } from './sub-components/BankAuthenticationSuccess/BankAuthenticationSuccess';
@@ -13,9 +13,12 @@ const STATUS_QUERY_CONTEXT = { notifyOnError: false, refetchOnDataSynchronized: 
 
 enum AuthenticationState {
   Waiting,
+  Confirming,
   Success,
   Failed,
 }
+
+type AuthenticationRequest = NonNullable<GetAuthRequestWithAccountsQuery['authenticationRequest']>;
 
 interface AuthenticateBankStepProps {
   authenticationId: string | undefined;
@@ -41,117 +44,102 @@ export function AuthenticateBankStep({
   autoCheck = false,
   onAuthenticated,
 }: AuthenticateBankStepProps) {
-  const [authState, setAuthState] = useState<AuthenticationState>(AuthenticationState.Waiting);
-  const [currentAuthLink, setCurrentAuthLink] = useState<string | undefined>(authenticationLink);
+  const [authState, setAuthState] = useState(AuthenticationState.Waiting);
+  const [checkImmediately, setCheckImmediately] = useState(autoCheck);
+  const [currentAuthLink, setCurrentAuthLink] = useState(authenticationLink);
+  const [accountIds, setAccountIds] = useState<string[]>([]);
 
-  const pollingActive = useRef(true);
-  const pollIndex = useRef(0);
-  const pollingTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const userInitiatedAuthFetch = useRef(false);
-
-  const [fetchAuthenticationRequest, { loading, data, error }] = useLazyQuery(
+  const [fetchAuthenticationRequest, { loading, error }] = useLazyQuery(
     GetAuthRequestWithAccounts,
     { fetchPolicy: 'network-only' }
   );
 
-  /** Schedules the next authentication status poll after the delay defined by the current poll index, stopping polling once all delays are exhausted. */
-  const scheduleNextPoll = () => {
-    if (!pollingActive.current || !authenticationId) {
-      return;
-    }
-
-    if (pollIndex.current >= POLL_DELAYS.length) {
-      pollingActive.current = false;
-      return;
-    }
-
-    const delay = POLL_DELAYS[pollIndex.current];
-    pollIndex.current += 1;
-
-    pollingTimeoutRef.current = setTimeout(() => {
-      fetchAuthenticationRequest({
-        variables: { authenticationId },
-        context: STATUS_QUERY_CONTEXT,
-      });
-    }, delay);
-  };
-
-  /** Starts polling when an authenticationId becomes available, performing an immediate check if autoCheck is set, and cleans up any pending poll on unmount. */
+  // The polling calls the latest callback without restarting when it changes
+  const onAuthenticatedRef = useRef(onAuthenticated);
   useEffect(() => {
-    if (!authenticationId) {
-      return;
-    }
+    onAuthenticatedRef.current = onAuthenticated;
+  }, [onAuthenticated]);
 
-    pollingActive.current = true;
-    if (autoCheck) {
-      fetchAuthenticationRequest({
+  /** Queries the authentication request. A failed query is shown by the pending view and retried by the polling. */
+  const fetchStatus = useCallback(async (): Promise<AuthenticationRequest | undefined> => {
+    if (!authenticationId) {
+      return undefined;
+    }
+    try {
+      const { data } = await fetchAuthenticationRequest({
         variables: { authenticationId },
         context: STATUS_QUERY_CONTEXT,
       });
+      return data?.authenticationRequest ?? undefined;
+    } catch {
+      return undefined;
+    }
+  }, [authenticationId, fetchAuthenticationRequest]);
+
+  /** Shows the result of a status check and returns whether the bank granted access. */
+  const applyStatus = useCallback((request: AuthenticationRequest | undefined) => {
+    if (request?.authenticationLink) {
+      setCurrentAuthLink(String(request.authenticationLink));
+    }
+    if (request?.status !== AuthenticationStatus.Active) {
+      return false;
+    }
+
+    setAccountIds(
+      request.associatedAccounts
+        .map((account) => account.id)
+        .filter((id): id is NonNullable<typeof id> => id != null)
+        .map(String)
+    );
+    setAuthState(AuthenticationState.Success);
+    onAuthenticatedRef.current?.();
+    return true;
+  }, []);
+
+  // Polls at increasing intervals while waiting, until the bank granted access or the delays run out
+  useEffect(() => {
+    if (!authenticationId || authState !== AuthenticationState.Waiting) {
+      return;
+    }
+
+    let cancelled = false;
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    const check = async (nextDelayIndex: number) => {
+      const request = await fetchStatus();
+      if (cancelled || applyStatus(request) || nextDelayIndex >= POLL_DELAYS.length) {
+        return;
+      }
+      timeout = setTimeout(() => void check(nextDelayIndex + 1), POLL_DELAYS[nextDelayIndex]);
+    };
+
+    if (checkImmediately) {
+      void check(0);
     } else {
-      scheduleNextPoll();
+      timeout = setTimeout(() => void check(1), POLL_DELAYS[0]);
     }
 
     return () => {
-      pollingActive.current = false;
-      clearTimeout(pollingTimeoutRef.current);
+      cancelled = true;
+      clearTimeout(timeout);
     };
-  }, [authenticationId]);
+  }, [authenticationId, authState, checkImmediately, fetchStatus, applyStatus]);
 
-  /** Reacts to a completed authentication query by transitioning to success, failed, or scheduling the next poll depending on the returned status. */
-  useEffect(() => {
-    if (!data) {
-      return;
-    }
-
-    const status = data.authenticationRequest?.status;
-    const latestLink = data.authenticationRequest?.authenticationLink;
-
-    if (latestLink) {
-      setCurrentAuthLink(String(latestLink));
-    }
-
-    if (status === AuthenticationStatus.Active) {
-      pollingActive.current = false;
-      clearTimeout(pollingTimeoutRef.current);
-      setAuthState(AuthenticationState.Success);
-      onAuthenticated?.();
-    } else if (userInitiatedAuthFetch.current) {
-      userInitiatedAuthFetch.current = false;
-      pollingActive.current = false;
+  /** Stops the polling and checks the status right away, once the user says they're done. */
+  const handleAuthCompletedButtonPress = async () => {
+    setAuthState(AuthenticationState.Confirming);
+    if (!applyStatus(await fetchStatus())) {
       setAuthState(AuthenticationState.Failed);
-    } else {
-      scheduleNextPoll();
     }
-  }, [data]);
-
-  /** Handles the user clicking the confirm button by cancelling any pending poll and immediately querying the authentication status. */
-  const handleAuthCompletedButtonPress = () => {
-    if (!authenticationId) {
-      return;
-    }
-
-    clearTimeout(pollingTimeoutRef.current);
-    userInitiatedAuthFetch.current = true;
-    pollingActive.current = false;
-    fetchAuthenticationRequest({ variables: { authenticationId }, context: STATUS_QUERY_CONTEXT });
   };
 
-  /** Resets the polling state back to the beginning and returns the component to the waiting view so the user can try again. */
+  /** Returns to the waiting view and polls from the beginning again. */
   const handleRetry = () => {
-    pollIndex.current = 0;
-    userInitiatedAuthFetch.current = false;
-    pollingActive.current = true;
+    setCheckImmediately(false);
     setAuthState(AuthenticationState.Waiting);
-    scheduleNextPoll();
   };
 
   if (authState === AuthenticationState.Success) {
-    const associatedAccountIds = (data?.authenticationRequest?.associatedAccounts ?? [])
-      .map((account) => account.id)
-      .filter((id): id is NonNullable<typeof id> => id != null)
-      .map(String);
-    return <BankAuthenticationSuccess accountIds={associatedAccountIds} />;
+    return <BankAuthenticationSuccess accountIds={accountIds} />;
   }
 
   if (authState === AuthenticationState.Failed) {
@@ -170,7 +158,7 @@ export function AuthenticateBankStep({
         loading={loading}
         disabled={!authenticationId}
         error={error?.message}
-        onConfirm={handleAuthCompletedButtonPress}
+        onConfirm={() => void handleAuthCompletedButtonPress()}
       />
     </Stack>
   );

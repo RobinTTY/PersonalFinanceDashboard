@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   IconAdjustments,
   IconBell,
@@ -57,13 +57,16 @@ interface SettingsModalProps {
 
 export function SettingsModal({ opened, onClose, section }: SettingsModalProps) {
   const [activeLabel, setActiveLabel] = useState(section ?? 'Preferences');
+  const [shownFor, setShownFor] = useState({ opened, section });
   useFlushAnalyticsRefetchOnClose(opened);
 
-  useEffect(() => {
+  // Switches to the requested section whenever the modal is opened for one
+  if (opened !== shownFor.opened || section !== shownFor.section) {
+    setShownFor({ opened, section });
     if (opened && section) {
       setActiveLabel(section);
     }
-  }, [opened, section]);
+  }
 
   return (
     <Modal.Root
