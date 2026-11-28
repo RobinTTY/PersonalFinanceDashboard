@@ -1,5 +1,6 @@
 import { createTheme } from '@mantine/core';
 
 export const theme = createTheme({
-  /** Put your mantine theme override here */
+  // Mantine 9 changed the default to 'md', the UI was designed with 'sm'
+  defaultRadius: 'sm',
 });
