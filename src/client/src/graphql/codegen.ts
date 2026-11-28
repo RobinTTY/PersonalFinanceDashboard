@@ -48,7 +48,8 @@ const config: CodegenConfig = {
          * Map custom scalars to their TypeScript runtime equivalents
          */
         scalars: {
-          Date: 'Date',
+          // Variables aren't read through the type policies, and a `Date` would be sent with its time
+          Date: { input: 'string', output: 'Date' },
           DateTime: 'Date',
           Decimal: 'number',
         },

@@ -1,14 +1,8 @@
 import type { GetNetWorthHistoryQuery } from '@graphql-types/graphql';
+import { toDateScalar } from '@utility';
 import type { Wire } from '../wire';
 
 const DAYS = 365;
-
-/** Formats a date like the server's `Date` scalar, e.g. "2026-11-13". */
-function toDateScalar(date: Date): string {
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${date.getFullYear()}-${month}-${day}`;
-}
 
 // A year of daily balances up to today, trending upwards with some noise
 const points = Array.from({ length: DAYS }, (_, index) => {

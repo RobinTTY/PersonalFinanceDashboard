@@ -227,6 +227,12 @@ type PageInfo {
   endCursor: String
 }
 
+type PayeeSpending {
+  payee: String
+  amount: Decimal!
+  transactionCount: Int!
+}
+
 "AuthenticationRequest related query resolvers."
 type Query {
   "Look up authentication requests by their id."
@@ -250,6 +256,11 @@ type Query {
   with the most accounts first.
   """
   netWorthHistory: [NetWorthSeries!]! @cost(weight: "10")
+  """
+  Look up the money spent per payee by the accounts included in analytics, in the booked outgoing transactions
+  between two days (UTC). There is one result per currency, the one with the most transactions first.
+  """
+  spendingByPayee("The first day to include." from: Date! "The last day to include." to: Date!): [SpendingByPayee!]! @cost(weight: "10")
   "Look up transactions."
   transactions("Returns the first _n_ elements from the list." first: Int "Returns the elements in the list that come after the specified cursor." after: String "Returns the last _n_ elements from the list." last: Int "Returns the elements in the list that come before the specified cursor." before: String): TransactionsConnection @listSize(assumedSize: 50, slicingArguments: [ "first", "last" ], slicingArgumentDefaultValue: 10, sizedFields: [ "edges", "nodes" ], requireOneSlicingArgument: false) @cost(weight: "10")
   "Look up transactions of an account."
@@ -258,6 +269,12 @@ type Query {
 
 type SetBankAccountIncludeInAnalyticsPayload {
   bankAccount: BankAccount
+}
+
+type SpendingByPayee {
+  currency: String!
+  total: Decimal!
+  payees: [PayeeSpending!]!
 }
 
 "Subscriptions to the synchronization of third-party data."

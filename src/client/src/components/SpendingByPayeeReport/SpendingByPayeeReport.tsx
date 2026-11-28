@@ -1,0 +1,164 @@
+import { useMemo, useState } from 'react';
+import { useQuery } from '@apollo/client/react';
+import { GetSpendingByPayee } from '@graphql-queries/GetSpendingByPayee';
+import { IconAlertCircle } from '@tabler/icons-react';
+import { formatMoney } from '@utility';
+import {
+  Alert,
+  Anchor,
+  Center,
+  Group,
+  Loader,
+  SegmentedControl,
+  Stack,
+  Text,
+  useComputedColorScheme,
+} from '@mantine/core';
+import { useNow } from '@/hooks/useNow';
+import { PayeeSpendingDonut } from './PayeeSpendingDonut';
+import { PayeeSpendingList } from './PayeeSpendingList';
+import { SLICE_PALETTES, SLICE_PAYEES, sliceColors } from './utility/sliceColors';
+import {
+  foldPayees,
+  PERIOD_OPTIONS,
+  periodDays,
+  PeriodKey,
+  pluralize,
+} from './utility/spendingByPayee';
+import classes from './SpendingByPayeeReport.module.css';
+
+const CHART_HEIGHT = 240;
+
+interface SpendingByPayeeReportProps {
+  defaultPeriod?: PeriodKey;
+}
+
+/**
+ * Shows how much was spent on each payee in a period, from the accounts included in analytics.
+ */
+export function SpendingByPayeeReport({ defaultPeriod = 'thisYear' }: SpendingByPayeeReportProps) {
+  const [period, setPeriod] = useState<PeriodKey>(defaultPeriod);
+  const [selectedCurrency, setSelectedCurrency] = useState<string>();
+  const [showAll, setShowAll] = useState(false);
+  const [highlightedSlice, setHighlightedSlice] = useState<number | null>(null);
+  const palette = SLICE_PALETTES[useComputedColorScheme('light')];
+
+  // The days only change at midnight, so the query isn't sent again in between
+  const now = useNow();
+  const { from, to } = periodDays(period, now);
+  const { data, previousData, loading, error } = useQuery(GetSpendingByPayee, {
+    variables: { from, to },
+    context: { notifyOnError: false },
+  });
+
+  // The previous period stays visible while the next one loads
+  const spending = (data ?? previousData)?.spendingByPayee ?? [];
+  const series = spending.find((entry) => entry.currency === selectedCurrency) ?? spending[0];
+  const payees = series?.payees;
+  // The list shows the same payees as the chart, unless all of them are shown
+  const slices = useMemo(() => foldPayees(payees ?? [], SLICE_PAYEES), [payees]);
+  const colors = useMemo(() => sliceColors(slices, palette), [slices, palette]);
+  const rows = useMemo(
+    () => (showAll ? foldPayees(payees ?? [], Infinity) : slices),
+    [payees, showAll, slices]
+  );
+  // The rows past the chart's payees are part of its last slice, "Other payees"
+  const sliceOfRow = rows.map((_, index) => Math.min(index, slices.length - 1));
+  const currency = series?.currency ?? null;
+  const total = series?.total ?? 0;
+  const canFold = (payees?.length ?? 0) > slices.length;
+
+  return (
+    <Stack gap="lg">
+      <Group justify="space-between" align="flex-start">
+        <Stack gap={6}>
+          <Text size="sm" fw={600} tt="uppercase" c="dimmed" style={{ letterSpacing: '0.05em' }}>
+            Spending by payee
+          </Text>
+          <Text fz={32} fw={700} lh={1.15}>
+            {series ? formatMoney(total, currency) : '—'}
+          </Text>
+          <Text size="sm" c="dimmed">
+            {series ? `Across ${pluralize(payees?.length ?? 0, 'payee')}` : 'No spending'} ·{' '}
+            {PERIOD_OPTIONS.find((option) => option.value === period)?.label}
+          </Text>
+        </Stack>
+
+        <Group gap="xs" justify="flex-end">
+          {spending.length > 1 && (
+            <SegmentedControl
+              size="sm"
+              radius="md"
+              aria-label="Currency"
+              value={series?.currency}
+              onChange={setSelectedCurrency}
+              data={spending.map((entry) => entry.currency)}
+            />
+          )}
+          <SegmentedControl
+            size="sm"
+            radius="md"
+            aria-label="Period"
+            value={period}
+            onChange={(value) => setPeriod(value as PeriodKey)}
+            data={PERIOD_OPTIONS}
+          />
+        </Group>
+      </Group>
+
+      {error ? (
+        <Alert color="red" icon={<IconAlertCircle size={16} />} title="Failed to load spending">
+          {error.message}
+        </Alert>
+      ) : !series ? (
+        <Center h={CHART_HEIGHT}>
+          {loading ? (
+            <Loader size="sm" />
+          ) : (
+            <Text size="sm" c="dimmed">
+              No money was spent in this period.
+            </Text>
+          )}
+        </Center>
+      ) : (
+        <div
+          className={classes.body}
+          aria-busy={loading}
+          style={{ opacity: loading ? 0.6 : 1, transition: 'opacity 150ms ease' }}
+        >
+          <PayeeSpendingDonut
+            slices={slices}
+            colors={colors}
+            palette={palette}
+            total={total}
+            currency={currency}
+            highlighted={highlightedSlice}
+            onHover={setHighlightedSlice}
+            height={CHART_HEIGHT}
+          />
+          <Stack gap="sm">
+            <PayeeSpendingList
+              rows={rows}
+              total={total}
+              currency={currency}
+              sliceOfRow={sliceOfRow}
+              sliceColors={colors}
+              highlightedSlice={highlightedSlice}
+              onHoverSlice={setHighlightedSlice}
+            />
+            {canFold && (
+              <Anchor
+                component="button"
+                size="sm"
+                onClick={() => setShowAll((value) => !value)}
+                style={{ alignSelf: 'flex-start' }}
+              >
+                {showAll ? 'Show fewer payees' : `Show all ${payees?.length} payees`}
+              </Anchor>
+            )}
+          </Stack>
+        </div>
+      )}
+    </Stack>
+  );
+}

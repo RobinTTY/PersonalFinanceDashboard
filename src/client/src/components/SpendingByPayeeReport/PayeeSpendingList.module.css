@@ -1,0 +1,38 @@
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) 7.5rem;
+  grid-template-areas: 'name bar figures';
+  column-gap: var(--mantine-spacing-lg);
+  row-gap: 6px;
+  align-items: center;
+  margin-inline: calc(var(--mantine-spacing-xs) * -1);
+  padding: 6px var(--mantine-spacing-xs);
+  border-radius: var(--mantine-radius-md);
+  transition: background-color 150ms ease;
+
+  &[data-highlighted='true'] {
+    background-color: light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-5));
+  }
+
+  /* The bar drops under the name where the list is narrow */
+  @media (max-width: $mantine-breakpoint-sm) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'name figures'
+      'bar bar';
+  }
+}
+
+.name {
+  grid-area: name;
+  min-width: 0;
+}
+
+.bar {
+  grid-area: bar;
+}
+
+.figures {
+  grid-area: figures;
+  text-align: right;
+}

@@ -1,0 +1,29 @@
+using RobinTTY.PersonalFinanceDashboard.API.Tests.TestUtilities;
+using RobinTTY.PersonalFinanceDashboard.TestUtilities;
+
+namespace RobinTTY.PersonalFinanceDashboard.API.Tests;
+
+public class SpendingQueryTests(ApiFactory factory) : IClassFixture<ApiFactory>
+{
+    private readonly HttpClient _client = factory.CreateClient();
+
+    [Fact]
+    public async Task SpendingByPayee_ReturnsTheSpendingOfEachPayee()
+    {
+        var account = TestData.Account(Guid.NewGuid());
+        account.Transactions.Add(TestData.Transaction(Guid.NewGuid(), account, -12.5m,
+            valueDate: new DateTime(2020, 3, 10), payee: "REWE"));
+        await factory.Seed(account);
+
+        var response = await _client.PostGraphQl(
+            """{ spendingByPayee(from: "2020-03-10", to: "2020-03-10") { currency total payees { payee amount transactionCount } } }""");
+
+        var spending = Assert.Single(response.Data("spendingByPayee").EnumerateArray());
+        Assert.Equal("EUR", spending.GetProperty("currency").GetString());
+        Assert.Equal(12.5m, spending.GetProperty("total").GetDecimal());
+        var payeeSpending = Assert.Single(spending.GetProperty("payees").EnumerateArray());
+        Assert.Equal("REWE", payeeSpending.GetProperty("payee").GetString());
+        Assert.Equal(12.5m, payeeSpending.GetProperty("amount").GetDecimal());
+        Assert.Equal(1, payeeSpending.GetProperty("transactionCount").GetInt32());
+    }
+}

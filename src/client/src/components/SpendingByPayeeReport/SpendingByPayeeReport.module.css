@@ -1,0 +1,12 @@
+.body {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  column-gap: var(--mantine-spacing-xl);
+  row-gap: var(--mantine-spacing-lg);
+  align-items: start;
+
+  /* The chart goes above the list where there isn't room for both side by side */
+  @media (max-width: $mantine-breakpoint-md) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

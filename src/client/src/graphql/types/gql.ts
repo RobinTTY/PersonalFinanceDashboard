@@ -29,6 +29,7 @@ type Documents = {
   '\n  query GetBankAccounts($first: Int!) {\n    bankAccounts(first: $first, where: { includeInAnalytics: { eq: true } }) {\n      nodes {\n        ...BankAccountSummary\n      }\n      pageInfo {\n        hasNextPage\n      }\n    }\n  }\n': typeof types.GetBankAccountsDocument;
   '\n  query GetBankingInstitutions($countryCode: String, $first: Int) {\n    bankingInstitutions(countryCode: $countryCode, first: $first) {\n      pageInfo {\n        hasNextPage\n        hasPreviousPage\n        startCursor\n        endCursor\n      }\n      edges {\n        node {\n          id\n          source\n          name\n          bic\n          logoUri\n          countries\n        }\n      }\n    }\n  }\n': typeof types.GetBankingInstitutionsDocument;
   '\n  query GetNetWorthHistory {\n    bankAccounts(first: 50, where: { includeInAnalytics: { eq: true } }) {\n      nodes {\n        id\n        syncStatus {\n          state\n        }\n      }\n    }\n    netWorthHistory {\n      currency\n      points {\n        date\n        value\n      }\n    }\n  }\n': typeof types.GetNetWorthHistoryDocument;
+  '\n  query GetSpendingByPayee($from: Date!, $to: Date!) {\n    spendingByPayee(from: $from, to: $to) {\n      currency\n      total\n      payees {\n        payee\n        amount\n        transactionCount\n      }\n    }\n  }\n': typeof types.GetSpendingByPayeeDocument;
   '\n  query GetTransactionsByAccountId(\n    $accountId: UUID!\n    $first: Int\n    $after: String\n    $last: Int\n    $before: String\n  ) {\n    transactionsByAccountId(\n      accountId: $accountId\n      first: $first\n      after: $after\n      last: $last\n      before: $before\n    ) {\n      pageInfo {\n        hasNextPage\n        startCursor\n        endCursor\n      }\n      edges {\n        node {\n          ...Transaction\n        }\n      }\n    }\n  }\n': typeof types.GetTransactionsByAccountIdDocument;
   '\n  subscription DataSynchronized {\n    dataSynchronized {\n      completedAt\n    }\n  }\n': typeof types.DataSynchronizedDocument;
 };
@@ -63,6 +64,8 @@ const documents: Documents = {
     types.GetBankingInstitutionsDocument,
   '\n  query GetNetWorthHistory {\n    bankAccounts(first: 50, where: { includeInAnalytics: { eq: true } }) {\n      nodes {\n        id\n        syncStatus {\n          state\n        }\n      }\n    }\n    netWorthHistory {\n      currency\n      points {\n        date\n        value\n      }\n    }\n  }\n':
     types.GetNetWorthHistoryDocument,
+  '\n  query GetSpendingByPayee($from: Date!, $to: Date!) {\n    spendingByPayee(from: $from, to: $to) {\n      currency\n      total\n      payees {\n        payee\n        amount\n        transactionCount\n      }\n    }\n  }\n':
+    types.GetSpendingByPayeeDocument,
   '\n  query GetTransactionsByAccountId(\n    $accountId: UUID!\n    $first: Int\n    $after: String\n    $last: Int\n    $before: String\n  ) {\n    transactionsByAccountId(\n      accountId: $accountId\n      first: $first\n      after: $after\n      last: $last\n      before: $before\n    ) {\n      pageInfo {\n        hasNextPage\n        startCursor\n        endCursor\n      }\n      edges {\n        node {\n          ...Transaction\n        }\n      }\n    }\n  }\n':
     types.GetTransactionsByAccountIdDocument,
   '\n  subscription DataSynchronized {\n    dataSynchronized {\n      completedAt\n    }\n  }\n':
@@ -173,6 +176,12 @@ export function graphql(
 export function graphql(
   source: '\n  query GetNetWorthHistory {\n    bankAccounts(first: 50, where: { includeInAnalytics: { eq: true } }) {\n      nodes {\n        id\n        syncStatus {\n          state\n        }\n      }\n    }\n    netWorthHistory {\n      currency\n      points {\n        date\n        value\n      }\n    }\n  }\n'
 ): (typeof documents)['\n  query GetNetWorthHistory {\n    bankAccounts(first: 50, where: { includeInAnalytics: { eq: true } }) {\n      nodes {\n        id\n        syncStatus {\n          state\n        }\n      }\n    }\n    netWorthHistory {\n      currency\n      points {\n        date\n        value\n      }\n    }\n  }\n'];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(
+  source: '\n  query GetSpendingByPayee($from: Date!, $to: Date!) {\n    spendingByPayee(from: $from, to: $to) {\n      currency\n      total\n      payees {\n        payee\n        amount\n        transactionCount\n      }\n    }\n  }\n'
+): (typeof documents)['\n  query GetSpendingByPayee($from: Date!, $to: Date!) {\n    spendingByPayee(from: $from, to: $to) {\n      currency\n      total\n      payees {\n        payee\n        amount\n        transactionCount\n      }\n    }\n  }\n'];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

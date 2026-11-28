@@ -2,6 +2,7 @@ import { createContext, ReactNode, useContext, useEffect, useMemo, useRef } from
 import { useApolloClient } from '@apollo/client/react';
 import { GetBankAccounts } from '@graphql-queries/GetBankAccounts';
 import { GetNetWorthHistory } from '@graphql-queries/GetNetWorthHistory';
+import { GetSpendingByPayee } from '@graphql-queries/GetSpendingByPayee';
 
 interface AnalyticsRefetchContextValue {
   /** Marks the analytics queries as needing a refetch on the next flush. */
@@ -44,7 +45,7 @@ interface DeferredAnalyticsRefetchProviderProps {
 }
 
 /**
- * Provides deferred refetching of the analytics queries (accounts view, net worth chart) to its
+ * Provides deferred refetching of the analytics queries (accounts view, net worth chart, spending report) to its
  * subtree. Descendants mark the queries dirty via {@link useMarkAnalyticsDirty} when they change a
  * value the queries filter on server-side (`includeInAnalytics`), which Apollo can't re-evaluate
  * against its cache. The refetch is deferred until a surface is closed via
@@ -70,7 +71,9 @@ export function DeferredAnalyticsRefetchProvider({
           return;
         }
         dirtyRef.current = false;
-        void client.refetchQueries({ include: [GetBankAccounts, GetNetWorthHistory] });
+        void client.refetchQueries({
+          include: [GetBankAccounts, GetNetWorthHistory, GetSpendingByPayee],
+        });
       },
     }),
     [client]

@@ -1,0 +1,83 @@
+using Microsoft.EntityFrameworkCore;
+using RobinTTY.PersonalFinanceDashboard.Core.Models;
+
+namespace RobinTTY.PersonalFinanceDashboard.Infrastructure.Repositories;
+
+/// <summary>
+/// Calculates the spending of the accounts included in analytics.
+/// </summary>
+public class SpendingRepository
+{
+    private readonly ApplicationDbContext _dbContext;
+
+    /// <summary>
+    /// Creates a new instance of <see cref="SpendingRepository"/>.
+    /// </summary>
+    /// <param name="dbContext">The <see cref="ApplicationDbContext"/> to use for data retrieval.</param>
+    public SpendingRepository(ApplicationDbContext dbContext)
+    {
+        _dbContext = dbContext;
+    }
+
+    /// <summary>
+    /// Gets the money spent per payee in the booked outgoing transactions between two days (UTC). Payees are told
+    /// apart regardless of case and surrounding whitespace, and are named by their most frequent spelling.
+    /// Currencies aren't converted, so there is one result per currency, the one with the most transactions first.
+    /// </summary>
+    /// <param name="from">The first day to include.</param>
+    /// <param name="to">The last day to include.</param>
+    /// <param name="cancellationToken">A token to signal cancellation.</param>
+    /// <returns>The spending of each currency.</returns>
+    public async Task<List<SpendingByPayee>> GetSpendingByPayee(DateOnly from, DateOnly to,
+        CancellationToken cancellationToken = default)
+    {
+        var start = from.ToDateTime(TimeOnly.MinValue);
+        var end = to.AddDays(1).ToDateTime(TimeOnly.MinValue);
+
+        var transactions = await _dbContext.Transactions
+            .Where(transaction => transaction.Status == TransactionStatus.Booked &&
+                                  transaction.BankAccount != null && transaction.BankAccount.IncludeInAnalytics)
+            .Select(transaction => new
+            {
+                transaction.Currency,
+                transaction.Payee,
+                Date = transaction.ValueDate ?? transaction.BookingDate,
+                transaction.Amount
+            })
+            .Where(transaction => transaction.Date >= start && transaction.Date < end)
+            .ToListAsync(cancellationToken);
+
+        // SQLite can't compare decimals, so the outgoing transactions are picked here
+        return transactions
+            .Where(transaction => transaction.Amount < 0)
+            .GroupBy(transaction => transaction.Currency)
+            .OrderByDescending(currency => currency.Count())
+            .ThenBy(currency => currency.Key, StringComparer.Ordinal)
+            .Select(currency => new SpendingByPayee
+            {
+                Currency = currency.Key,
+                Total = -currency.Sum(transaction => transaction.Amount),
+                Payees = currency
+                    .GroupBy(transaction => PayeeKey(transaction.Payee))
+                    .Select(payee => new PayeeSpending
+                    {
+                        Payee = payee.Key == "" ? null : DisplayName(payee.Select(transaction => transaction.Payee!)),
+                        Amount = -payee.Sum(transaction => transaction.Amount),
+                        TransactionCount = payee.Count()
+                    })
+                    .OrderByDescending(payee => payee.Amount)
+                    .ThenBy(payee => payee.Payee, StringComparer.OrdinalIgnoreCase)
+                    .ToList()
+            })
+            .ToList();
+    }
+
+    private static string PayeeKey(string? payee) => payee?.Trim().ToUpperInvariant() ?? "";
+
+    private static string DisplayName(IEnumerable<string> spellings) => spellings
+        .Select(spelling => spelling.Trim())
+        .GroupBy(spelling => spelling, StringComparer.Ordinal)
+        .OrderByDescending(spelling => spelling.Count())
+        .ThenBy(spelling => spelling.Key, StringComparer.Ordinal)
+        .First().Key;
+}
