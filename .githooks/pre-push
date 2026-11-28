@@ -1,40 +1,77 @@
 #!/bin/sh
-# Formats the server code with Rider's formatter before pushing commits that change the server, like CI checks it.
+# Checks the pushed commits like CI does, before pushing them:
+# - Formats the server code with Rider's formatter, if the server changed.
+# - Exports the GraphQL schema and regenerates the client's types, if the server or the client's queries changed.
 # Enable it once per clone with: git config core.hooksPath .githooks
 # Skip it for a single push with: git push --no-verify
 
 zero=$(git hash-object --stdin </dev/null | tr '0-9a-f' '0')
 check_server=false
+check_schema=false
+
+# Whether the pushed commits change one of the given paths
+changes() {
+  if [ "$remote_sha" = "$zero" ]; then
+    # A new branch: the commits that aren't on the remote yet
+    commits=$(git rev-list "$local_sha" --not --remotes -- "$@")
+  else
+    # Unknown remote commits (e.g. a force push) can't be compared, so the check runs anyway
+    commits=$(git rev-list "$remote_sha..$local_sha" -- "$@" 2>/dev/null) || commits=unknown
+  fi
+  [ -n "$commits" ]
+}
 
 while read -r local_ref local_sha remote_ref remote_sha; do
   # Deleting a remote branch pushes no commits
   [ "$local_sha" = "$zero" ] && continue
 
-  if [ "$remote_sha" = "$zero" ]; then
-    # A new branch: the commits that aren't on the remote yet
-    commits=$(git rev-list "$local_sha" --not --remotes -- src/server global.json)
-  else
-    # Unknown remote commits (e.g. a force push) can't be compared, so the check runs anyway
-    commits=$(git rev-list "$remote_sha..$local_sha" -- src/server global.json 2>/dev/null) || commits=unknown
-  fi
-
-  [ -n "$commits" ] && check_server=true
+  changes src/server global.json && check_server=true
+  changes src/server global.json src/client/src/graphql src/client/package-lock.json && check_schema=true
 done
 
-$check_server || exit 0
+# Fails if the command changed the given paths, i.e. the pushed commits miss its changes
+check_unchanged() {
+  message=$1
+  shift
+  # Line ending warnings would be noise here
+  before=$(git diff -- "$@" 2>/dev/null | git hash-object --stdin)
+  "$check_command" || exit 1
+  after=$(git diff -- "$@" 2>/dev/null | git hash-object --stdin)
 
-echo "Formatting the server code..."
-before=$(git diff -- src/server | git hash-object --stdin)
-(
-  cd src/server &&
-    dotnet tool restore >/dev/null &&
-    dotnet jb cleanupcode RobinTTY.PersonalFinanceDashboard.sln --profile="Built-in: Reformat Code" --no-build \
-      --verbosity=ERROR
-) || exit 1
-after=$(git diff -- src/server | git hash-object --stdin)
+  if [ "$before" != "$after" ]; then
+    echo "$message" >&2
+    git diff --stat -- "$@" 2>/dev/null >&2
+    exit 1
+  fi
+}
 
-if [ "$before" != "$after" ]; then
-  echo "The server code wasn't formatted. Review and commit the formatting changes, then push again:" >&2
-  git diff --stat -- src/server >&2
-  exit 1
+format_server() {
+  (
+    cd src/server &&
+      dotnet tool restore >/dev/null &&
+      dotnet jb cleanupcode RobinTTY.PersonalFinanceDashboard.sln --profile="Built-in: Reformat Code" --no-build \
+        --verbosity=ERROR
+  )
+}
+
+update_schema() {
+  (
+    cd src/client &&
+      npm run --silent graphql-schema-export >/dev/null &&
+      npm run --silent graphql-types-generate >/dev/null
+  )
+}
+
+if $check_server; then
+  echo "Formatting the server code..."
+  check_command=format_server
+  check_unchanged "The server code wasn't formatted. Review and commit the formatting changes, then push again:" \
+    src/server
+fi
+
+if $check_schema; then
+  echo "Exporting the GraphQL schema and generating the client's types..."
+  check_command=update_schema
+  check_unchanged "The GraphQL schema or the client's types were out of date. Commit the changes, then push again:" \
+    src/client/src/graphql/schema.graphql src/client/src/graphql/types
 fi

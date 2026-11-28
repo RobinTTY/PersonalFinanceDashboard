@@ -40,4 +40,5 @@ The [README](./README.md) explains how to set up and run the project. These are 
   wrapping content in extra styled elements.
 - The types in `src/graphql/types` are generated, don't edit them by hand. After changing the server's schema,
   export it (`npm run graphql-schema-export`), then regenerate the types (`npm run graphql-types-generate`), which
-  is also needed after changing a query. CI fails if either is out of date.
+  is also needed after changing a query. CI fails if either is out of date, the pre-push hook checks it before
+  pushing.

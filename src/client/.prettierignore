@@ -1,1 +1,3 @@
 src/graphql/types/graphql.ts
+# Exported from the server as is, CI compares it with a fresh export
+src/graphql/schema.graphql
