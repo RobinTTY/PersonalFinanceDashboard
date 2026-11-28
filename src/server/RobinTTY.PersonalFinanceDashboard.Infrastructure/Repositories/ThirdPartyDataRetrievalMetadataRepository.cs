@@ -27,6 +27,25 @@ public class ThirdPartyDataRetrievalMetadataRepository(ApplicationDbContext dbCo
     }
 
     /// <summary>
+    /// Retrieves the metadata records of several synchronization entities at once.
+    /// </summary>
+    /// <param name="dataSource">The data source the data is retrieved from.</param>
+    /// <param name="dataType">The type of the data.</param>
+    /// <param name="synchronizationEntityIds">The ids of the synchronization entities, e.g. account ids.</param>
+    /// <param name="cancellationToken">A token to signal cancellation.</param>
+    /// <returns>The existing metadata records, keyed by the id of their synchronization entity.</returns>
+    public async Task<Dictionary<Guid, ThirdPartyDataRetrievalMetadata>> GetThirdPartyDataRetrievalMetadata(
+        DataSource dataSource, ThirdPartyDataType dataType, IReadOnlyCollection<Guid> synchronizationEntityIds,
+        CancellationToken cancellationToken = default)
+    {
+        return await dbContext.ThirdPartyDataRetrievalMetadata
+            .Where(metadata => metadata.DataSource == dataSource && metadata.DataType == dataType &&
+                               metadata.SynchronizationEntityId != null &&
+                               synchronizationEntityIds.Contains(metadata.SynchronizationEntityId.Value))
+            .ToDictionaryAsync(metadata => metadata.SynchronizationEntityId!.Value, cancellationToken);
+    }
+
+    /// <summary>
     /// Gets the metadata record for the given data, or adds a new one for data that was never retrieved.
     /// Changes to the record are persisted by <see cref="SaveChanges"/>.
     /// </summary>
@@ -44,7 +63,34 @@ public class ThirdPartyDataRetrievalMetadataRepository(ApplicationDbContext dbCo
         if (metadata is not null)
             return metadata;
 
-        metadata = new ThirdPartyDataRetrievalMetadata
+        return AddMetadata(dataSource, dataType, synchronizationEntityId);
+    }
+
+    /// <summary>
+    /// Gets the metadata records of several synchronization entities, adding new ones for data that was never
+    /// retrieved. Changes to the records are persisted by <see cref="SaveChanges"/>.
+    /// </summary>
+    /// <param name="dataSource">The data source the data is retrieved from.</param>
+    /// <param name="dataType">The type of the data.</param>
+    /// <param name="synchronizationEntityIds">The ids of the synchronization entities, e.g. account ids.</param>
+    /// <param name="cancellationToken">A token to signal cancellation.</param>
+    /// <returns>The tracked metadata records.</returns>
+    public async Task<List<ThirdPartyDataRetrievalMetadata>> GetOrAddThirdPartyDataRetrievalMetadata(
+        DataSource dataSource, ThirdPartyDataType dataType, IReadOnlyCollection<Guid> synchronizationEntityIds,
+        CancellationToken cancellationToken = default)
+    {
+        var existing = await GetThirdPartyDataRetrievalMetadata(dataSource, dataType, synchronizationEntityIds,
+            cancellationToken);
+        return synchronizationEntityIds
+            .Distinct()
+            .Select(id => existing.GetValueOrDefault(id) ?? AddMetadata(dataSource, dataType, id))
+            .ToList();
+    }
+
+    private ThirdPartyDataRetrievalMetadata AddMetadata(DataSource dataSource, ThirdPartyDataType dataType,
+        Guid? synchronizationEntityId)
+    {
+        var metadata = new ThirdPartyDataRetrievalMetadata
         {
             DataType = dataType,
             DataSource = dataSource,

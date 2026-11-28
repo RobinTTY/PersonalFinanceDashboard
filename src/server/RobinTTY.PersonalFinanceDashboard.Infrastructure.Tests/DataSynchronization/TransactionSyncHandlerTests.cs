@@ -282,6 +282,25 @@ public sealed class TransactionSyncHandlerTests : IDisposable
     private int TransactionRequests(Guid accountExternalId) =>
         _env.Provider.CallCount(nameof(IBankDataProvider.GetTransactions), accountExternalId.ToExternalId());
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    public async Task RetrievalMetadata_IsQueriedOnceForAllAccounts(int accountCount)
+    {
+        var accountIds = Enumerable.Range(0, accountCount).Select(_ => Guid.NewGuid()).ToArray();
+        await SeedAccountsWithActiveRequest(accountIds);
+        foreach (var accountId in accountIds)
+            _env.Provider.RespondTransactions(accountId, (Guid.NewGuid(), -10m));
+        _env.Commands.Clear();
+
+        await _env.SyncTransactions();
+
+        // Once to check which accounts are due, once to update their records after the retrieval
+        Assert.Equal(2, _env.Commands.Queries.Count(query =>
+            query.StartsWith("SELECT", StringComparison.Ordinal) &&
+            query.Contains("\"ThirdPartyDataRetrievalMetadata\"", StringComparison.Ordinal)));
+    }
+
     private Task SeedAccountsWithActiveRequest(params Guid[] accountIds) =>
         _env.Seed(TestData.Request(Guid.NewGuid(), _env.UtcNow.AddDays(-1),
             accountIds.Select(id => TestData.Account(id)).ToArray()));

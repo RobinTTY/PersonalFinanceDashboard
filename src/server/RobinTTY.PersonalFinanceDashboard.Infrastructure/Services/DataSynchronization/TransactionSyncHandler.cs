@@ -37,12 +37,12 @@ public class TransactionSyncHandler(
     {
         var transactions = new List<Transaction>();
         var syncedAccountIds = new List<Guid>();
+        var dueAccountIds = await dataRetrievalMetadataService.GetEntitiesDueForRetrieval(provider.Source,
+            ThirdPartyDataType.Transactions, accounts.Select(account => account.Id).ToList(), cancellationToken);
 
         foreach (var account in accounts)
         {
-            var retrievalIsDue = await dataRetrievalMetadataService.IsRetrievalDue(provider.Source,
-                ThirdPartyDataType.Transactions, account.Id, cancellationToken);
-            if (!retrievalIsDue && !forceThirdPartySync)
+            if (!dueAccountIds.Contains(account.Id) && !forceThirdPartySync)
             {
                 logger.LogDebug(
                     "Transaction data for account with id {AccountId} is not stale or waiting to be retried. Skipping synchronization with third party.",
@@ -70,12 +70,8 @@ public class TransactionSyncHandler(
             return;
 
         await AddOrUpdateTransactions(provider.Source, transactions, cancellationToken);
-        foreach (var accountId in syncedAccountIds)
-        {
-            logger.LogDebug("Resetting data expiry for transactions for account with id {AccountId}", accountId);
-            await dataRetrievalMetadataService.ResetDataExpiry(provider.Source, ThirdPartyDataType.Transactions,
-                accountId, cancellationToken);
-        }
+        await dataRetrievalMetadataService.ResetDataExpiry(provider.Source, ThirdPartyDataType.Transactions,
+            syncedAccountIds, cancellationToken);
 
         logger.LogInformation("Synced {Count} transactions from {DataSource}", transactions.Count, provider.Source);
     }

@@ -29,6 +29,7 @@ internal sealed class SyncTestEnvironment : IDisposable
     public DataSynchronizationTrigger Trigger { get; } = new();
     public CountingNotifier Notifier { get; } = new();
     public DataRetrievalConfiguration RetrievalConfiguration { get; } = new();
+    public CommandLog Commands { get; } = new();
 
     /// <param name="useFakeProvider">Whether the handlers get their data from <see cref="Provider"/> instead
     /// of <see cref="GoCardless"/>.</param>
@@ -45,7 +46,8 @@ internal sealed class SyncTestEnvironment : IDisposable
     }
 
     public ApplicationDbContext CreateDbContext() =>
-        new(new DbContextOptionsBuilder<ApplicationDbContext>().UseSqlite(_connection).Options);
+        new(new DbContextOptionsBuilder<ApplicationDbContext>().UseSqlite(_connection).AddInterceptors(Commands)
+            .Options);
 
     public async Task Seed(params object[] entities)
     {

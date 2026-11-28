@@ -45,10 +45,39 @@ public class ThirdPartyDataRetrievalMetadataService(
             .GetThirdPartyDataRetrievalMetadata(dataSource, thirdPartyDataType, synchronizationEntityId,
                 cancellationToken);
 
+        return IsRetrievalDue(retrievalMetadata, thirdPartyDataType);
+    }
+
+    /// <summary>
+    /// Determines which of the given synchronization entities should be retrieved, either because their data has
+    /// gone stale or because a failed retrieval is due to be retried.
+    /// </summary>
+    /// <param name="dataSource">The data source the data is retrieved from.</param>
+    /// <param name="thirdPartyDataType">The data type for which to check.</param>
+    /// <param name="synchronizationEntityIds">The ids of the synchronization entities to check, e.g. account ids.</param>
+    /// <param name="cancellationToken">A token to signal cancellation.</param>
+    /// <returns>The ids of the entities whose data should be retrieved.</returns>
+    public async Task<HashSet<Guid>> GetEntitiesDueForRetrieval(DataSource dataSource,
+        ThirdPartyDataType thirdPartyDataType, IReadOnlyCollection<Guid> synchronizationEntityIds,
+        CancellationToken cancellationToken = default)
+    {
+        if (synchronizationEntityIds.Count == 0)
+            return [];
+
+        var retrievalMetadata = await thirdPartyDataRetrievalMetadataRepository
+            .GetThirdPartyDataRetrievalMetadata(dataSource, thirdPartyDataType, synchronizationEntityIds,
+                cancellationToken);
+
+        return synchronizationEntityIds
+            .Where(id => IsRetrievalDue(retrievalMetadata.GetValueOrDefault(id), thirdPartyDataType))
+            .ToHashSet();
+    }
+
+    private bool IsRetrievalDue(ThirdPartyDataRetrievalMetadata? retrievalMetadata,
+        ThirdPartyDataType thirdPartyDataType)
+    {
         if (retrievalMetadata is null)
-        {
             return true;
-        }
 
         var nextRetrievalTime = retrievalMetadata.NextRetryTime ?? retrievalMetadata.LastRetrievalTime +
             configuration.Value.GetRetrievalInterval(thirdPartyDataType);
@@ -70,13 +99,42 @@ public class ThirdPartyDataRetrievalMetadataService(
             .GetOrAddThirdPartyDataRetrievalMetadata(dataSource, thirdPartyDataType, synchronizationEntityId,
                 cancellationToken);
 
+        ResetDataExpiry(metadata);
+        await thirdPartyDataRetrievalMetadataRepository.SaveChanges(cancellationToken);
+        RecordedRetrievals++;
+    }
+
+    /// <summary>
+    /// Records a successful retrieval of the given <see cref="ThirdPartyDataType"/> and data source for several
+    /// synchronization entities at once: their data expires again after its retrieval interval, and earlier
+    /// failures are cleared.
+    /// </summary>
+    /// <param name="dataSource">The data source the data was retrieved from.</param>
+    /// <param name="thirdPartyDataType">The data type for which to reset the data expiry.</param>
+    /// <param name="synchronizationEntityIds">The ids of the synchronization entities, e.g. account ids.</param>
+    /// <param name="cancellationToken">A token to signal cancellation.</param>
+    public async Task ResetDataExpiry(DataSource dataSource, ThirdPartyDataType thirdPartyDataType,
+        IReadOnlyCollection<Guid> synchronizationEntityIds, CancellationToken cancellationToken = default)
+    {
+        if (synchronizationEntityIds.Count == 0)
+            return;
+
+        var allMetadata = await thirdPartyDataRetrievalMetadataRepository
+            .GetOrAddThirdPartyDataRetrievalMetadata(dataSource, thirdPartyDataType, synchronizationEntityIds,
+                cancellationToken);
+
+        foreach (var metadata in allMetadata)
+            ResetDataExpiry(metadata);
+        await thirdPartyDataRetrievalMetadataRepository.SaveChanges(cancellationToken);
+        RecordedRetrievals += allMetadata.Count;
+    }
+
+    private void ResetDataExpiry(ThirdPartyDataRetrievalMetadata metadata)
+    {
         metadata.LastRetrievalTime = timeProvider.GetUtcNow().UtcDateTime;
         metadata.ConsecutiveFailures = 0;
         metadata.LastError = null;
         metadata.NextRetryTime = null;
-
-        await thirdPartyDataRetrievalMetadataRepository.SaveChanges(cancellationToken);
-        RecordedRetrievals++;
     }
 
     /// <summary>

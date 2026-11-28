@@ -103,12 +103,8 @@ public class BankAccountSyncHandler(
 
         var updatedBankAccounts =
             await AddOrUpdateBankAccounts(provider.Source, fetchedBankAccounts, cancellationToken);
-        foreach (var bankAccount in updatedBankAccounts)
-        {
-            logger.LogDebug("Resetting data expiry for bank account with id {BankAccountId}", bankAccount.Id);
-            await dataRetrievalMetadataService.ResetDataExpiry(provider.Source, ThirdPartyDataType.BankAccounts,
-                bankAccount.Id, cancellationToken);
-        }
+        await dataRetrievalMetadataService.ResetDataExpiry(provider.Source, ThirdPartyDataType.BankAccounts,
+            updatedBankAccounts.Select(account => account.Id!.Value).ToList(), cancellationToken);
 
         logger.LogInformation("Synced {Count} bank accounts from {DataSource}", fetchedBankAccounts.Count,
             provider.Source);
@@ -125,15 +121,16 @@ public class BankAccountSyncHandler(
     /// <param name="cancellationToken">A token to signal cancellation.</param>
     /// <returns>A dictionary where the key is the external id of a bank account and the value indicates whether its metadata needs to be fetched.</returns>
     private async Task<Dictionary<string, bool>> DetermineStaleBankAccounts(DataSource source,
-        IEnumerable<BankAccount> bankAccounts, bool forceSync, CancellationToken cancellationToken)
+        IReadOnlyCollection<BankAccount> bankAccounts, bool forceSync, CancellationToken cancellationToken)
     {
         var accountsToFetch = new Dictionary<string, bool>();
+        var dueAccountIds = await dataRetrievalMetadataService.GetEntitiesDueForRetrieval(source,
+            ThirdPartyDataType.BankAccounts, bankAccounts.Select(account => account.Id!.Value).ToList(),
+            cancellationToken);
 
         foreach (var bankAccount in bankAccounts)
         {
-            var retrievalIsDue = await dataRetrievalMetadataService.IsRetrievalDue(source,
-                ThirdPartyDataType.BankAccounts, bankAccount.Id, cancellationToken);
-            if (retrievalIsDue || forceSync)
+            if (dueAccountIds.Contains(bankAccount.Id!.Value) || forceSync)
             {
                 accountsToFetch.Add(bankAccount.ExternalId!, bankAccount.Currency == null);
             }
