@@ -9,7 +9,11 @@ import { formatDate, formatMoney } from '@utility';
 import { Alert, Badge, Box, Button, Group, Loader, Stack, Text } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { AccountsHeader } from '@/components/AccountsHeader/AccountsHeader';
-import { AddAccountModal, PendingAuthState } from '@/components/AddAccountModal/AddAccountModal';
+import { AddAccountModal } from '@/components/AddAccountModal/AddAccountModal';
+import {
+  PendingAuthState,
+  pendingAuthStorage,
+} from '@/components/AddAccountModal/pendingAuthStorage';
 import classes from './Accounts.page.module.css';
 
 const PAGE_SIZE = 50;
@@ -20,11 +24,12 @@ export function AccountsPage() {
   const [addAccountOpened, { open: openAddAccount, close: closeAddAccount }] = useDisclosure(false);
   const [pendingAuth, setPendingAuth] = useState<PendingAuthState | undefined>(undefined);
 
+  // Continues adding the account when the user returns from authenticating at their bank
   useEffect(() => {
-    const stored = localStorage.getItem('pendingGoCardlessAuth');
+    const stored = pendingAuthStorage.read();
+    pendingAuthStorage.clear();
     if (stored) {
-      localStorage.removeItem('pendingGoCardlessAuth');
-      setPendingAuth(JSON.parse(stored) as PendingAuthState);
+      setPendingAuth(stored);
       openAddAccount();
     }
   }, [openAddAccount]);

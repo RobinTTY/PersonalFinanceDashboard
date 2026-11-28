@@ -3,6 +3,7 @@ import { useMutation } from '@apollo/client/react';
 import { Button, CloseButton, Modal, Stack, Text, Title } from '@mantine/core';
 import { useFlushAnalyticsRefetchOnClose } from '@/components/IncludeInAnalyticsSwitch/DeferredAnalyticsRefetch';
 import { CreateAuthenticationRequest } from '@/graphql/mutations/CreateAuthenticationRequest';
+import { PendingAuthState, pendingAuthStorage } from './pendingAuthStorage';
 import { AuthenticateBankStep } from './steps/AuthenticateBankStep/AuthenticateBankStep';
 import {
   AccountType,
@@ -10,13 +11,6 @@ import {
 } from './steps/SelectAccountTypeStep/SelectAccountTypeStep';
 import { SelectBankStep } from './steps/SelectBankStep/SelectBankStep';
 import classes from './AddAccountModal.module.css';
-
-const STORAGE_KEY = 'pendingGoCardlessAuth';
-
-export interface PendingAuthState {
-  authenticationId: string;
-  authenticationLink: string;
-}
 
 /** A bank whose expired connection is renewed. */
 export interface ReconnectInstitution {
@@ -93,10 +87,7 @@ function AddAccountFlow({ opened, onClose, pendingAuth, reconnect }: AddAccountM
       });
 
       if (authLink) {
-        localStorage.setItem(
-          STORAGE_KEY,
-          JSON.stringify({ authenticationId: authId, authenticationLink: authLink })
-        );
+        pendingAuthStorage.write({ authenticationId: authId, authenticationLink: authLink });
         window.open(authLink, '_blank', 'noopener,noreferrer');
       }
 
@@ -105,7 +96,7 @@ function AddAccountFlow({ opened, onClose, pendingAuth, reconnect }: AddAccountM
   };
 
   const handleClose = () => {
-    localStorage.removeItem(STORAGE_KEY);
+    pendingAuthStorage.clear();
     setStep(1);
     setSelectedAccountType(undefined);
     setSelectedBank(undefined);
