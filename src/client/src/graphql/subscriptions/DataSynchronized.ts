@@ -1,10 +1,9 @@
-import { gql, TypedDocumentNode } from '@apollo/client';
-import { DataSynchronizedSubscription } from '../types/graphql';
+import { graphql } from '@graphql-types/gql';
 
-export const DataSynchronized: TypedDocumentNode<DataSynchronizedSubscription> = gql`
+export const DataSynchronized = graphql(`
   subscription DataSynchronized {
     dataSynchronized {
       completedAt
     }
   }
-`;
+`);

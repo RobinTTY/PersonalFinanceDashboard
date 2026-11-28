@@ -6,7 +6,8 @@ import tseslint from 'typescript-eslint';
 export default defineConfig(
   tseslint.configs.recommended,
   ...mantine,
-  { ignores: ['**/*.{mjs,cjs,js,d.ts,d.mts}'] },
+  // The GraphQL types are generated
+  { ignores: ['**/*.{mjs,cjs,js,d.ts,d.mts}', 'src/graphql/types/**'] },
   {
     files: ['**/*.story.tsx'],
     rules: { 'no-console': 'off' },

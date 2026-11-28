@@ -1,19 +1,14 @@
-import { gql, TypedDocumentNode } from '@apollo/client';
-import { CreateAuthenticationRequestMutation } from '../types/graphql';
+import { graphql } from '@graphql-types/gql';
 
-export const CreateAuthenticationRequest: TypedDocumentNode<CreateAuthenticationRequestMutation> =
-  gql(`
-  mutation CreateAuthenticationRequest(
-    $institutionId: UUID!
-    $redirectUri: String!
-  ) {
+export const CreateAuthenticationRequest = graphql(`
+  mutation CreateAuthenticationRequest($institutionId: UUID!, $redirectUri: String!) {
     createAuthenticationRequest(
       input: { institutionId: $institutionId, redirectUri: $redirectUri }
     ) {
       authenticationRequest {
-        id,
-        externalId,
-        associatedAccounts{
+        id
+        externalId
+        associatedAccounts {
           id
         }
         status

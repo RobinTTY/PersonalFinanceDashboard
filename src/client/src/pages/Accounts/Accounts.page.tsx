@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@apollo/client/react';
-import { GetBankAccounts } from '@graphql-queries/GetBankAccounts';
+import { BANK_ACCOUNTS_LIMIT, GetBankAccounts } from '@graphql-queries/GetBankAccounts';
 import { GetTransactionsByAccountId } from '@graphql-queries/GetTransactionsByAccountId';
 import { TransactionStatus } from '@graphql-types/graphql';
 import { IconAlertCircle } from '@tabler/icons-react';
@@ -34,7 +34,10 @@ export function AccountsPage() {
     closeAddAccount();
   };
 
-  const { data: accountsData, loading: isFetchingAccounts } = useQuery(GetBankAccounts);
+  const { data: accountsData, loading: isFetchingAccounts } = useQuery(GetBankAccounts, {
+    variables: { first: BANK_ACCOUNTS_LIMIT },
+  });
+  const hasMoreAccounts = accountsData?.bankAccounts?.pageInfo.hasNextPage ?? false;
 
   const accounts = useMemo(
     () => accountsData?.bankAccounts?.nodes?.filter((acc) => acc.id != null) ?? [],
@@ -147,6 +150,12 @@ export function AccountsPage() {
         onClose={handleModalClose}
         pendingAuth={pendingAuth}
       />
+
+      {hasMoreAccounts && (
+        <Alert color="yellow" icon={<IconAlertCircle size={16} />}>
+          Only the first {BANK_ACCOUNTS_LIMIT} accounts can be selected.
+        </Alert>
+      )}
 
       {error ? (
         <Alert color="red" icon={<IconAlertCircle size={16} />} title="Failed to load transactions">

@@ -4,15 +4,19 @@
 // by re-querying the backend and re-applying the same placeholder substitutions.
 
 import type { GetAuthRequestsWithAccountsQuery } from '@graphql-types/graphql';
+import type { Wire } from '../wire';
 
-type AuthenticationRequest = GetAuthRequestsWithAccountsQuery['authenticationRequests'][number];
+type AuthenticationRequest = Wire<
+  GetAuthRequestsWithAccountsQuery['authenticationRequests'][number]
+>;
+type SyncStatus = AuthenticationRequest['associatedAccounts'][number]['syncStatus'];
 
 // Relative to now, so the connections show a realistic sync and expiry state whenever the mocks run
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 const fromNow = (milliseconds: number) => new Date(Date.now() + milliseconds).toISOString();
 
-const upToDate = {
+const upToDate: SyncStatus = {
   __typename: 'SyncStatus',
   state: 'UP_TO_DATE',
   lastSuccessfulSync: fromNow(-2 * HOUR),
@@ -20,7 +24,7 @@ const upToDate = {
   nextRetry: null,
 };
 
-const retrying = {
+const retrying: SyncStatus = {
   __typename: 'SyncStatus',
   state: 'RETRYING',
   lastSuccessfulSync: fromNow(-26 * HOUR),
@@ -212,4 +216,4 @@ export const authenticationRequestsData: AuthenticationRequest[] = [
       },
     ],
   },
-] as unknown as AuthenticationRequest[];
+];

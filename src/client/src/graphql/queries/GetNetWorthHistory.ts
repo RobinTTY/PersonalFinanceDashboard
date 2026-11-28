@@ -1,7 +1,6 @@
-import { gql, TypedDocumentNode } from '@apollo/client';
-import { GetNetWorthHistoryQuery } from '../types/graphql';
+import { graphql } from '@graphql-types/gql';
 
-export const GetNetWorthHistory: TypedDocumentNode<GetNetWorthHistoryQuery> = gql`
+export const GetNetWorthHistory = graphql(`
   query GetNetWorthHistory {
     bankAccounts(first: 50, where: { includeInAnalytics: { eq: true } }) {
       nodes {
@@ -19,4 +18,4 @@ export const GetNetWorthHistory: TypedDocumentNode<GetNetWorthHistoryQuery> = gq
       }
     }
   }
-`;
+`);

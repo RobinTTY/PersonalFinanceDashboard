@@ -4,6 +4,7 @@
 // by re-querying the backend and re-applying the same placeholder substitutions.
 
 import type { GetTransactionsByAccountIdQuery } from '@graphql-types/graphql';
+import type { Wire } from '../wire';
 
 export const transactionsFirstPage = {
   transactionsByAccountId: {
@@ -25,6 +26,8 @@ export const transactionsFirstPage = {
           payer: 'Adam Silver',
           payee: 'KAUFLAND KOELN KALK 22',
           currency: 'EUR',
+          description: null,
+          status: 'BOOKED',
         },
       },
       {
@@ -37,6 +40,8 @@ export const transactionsFirstPage = {
           payer: 'Kate Silver',
           payee: 'DM DROGERIE SAGT DANKE',
           currency: 'EUR',
+          description: null,
+          status: 'BOOKED',
         },
       },
       {
@@ -49,6 +54,8 @@ export const transactionsFirstPage = {
           payer: 'Kate and Adam Silver',
           payee: 'Girokonto',
           currency: 'EUR',
+          description: null,
+          status: 'BOOKED',
         },
       },
       {
@@ -61,6 +68,8 @@ export const transactionsFirstPage = {
           payer: 'Adam Silver',
           payee: 'REWE',
           currency: 'EUR',
+          description: null,
+          status: 'BOOKED',
         },
       },
       {
@@ -73,6 +82,8 @@ export const transactionsFirstPage = {
           payer: 'Adam Silver',
           payee: 'REWE',
           currency: 'EUR',
+          description: null,
+          status: 'BOOKED',
         },
       },
       {
@@ -85,6 +96,8 @@ export const transactionsFirstPage = {
           payer: 'Adam Silver',
           payee: 'Singhs Markt',
           currency: 'EUR',
+          description: null,
+          status: 'BOOKED',
         },
       },
       {
@@ -97,6 +110,8 @@ export const transactionsFirstPage = {
           payer: 'Kate Silver',
           payee: 'ALDI SUED',
           currency: 'EUR',
+          description: null,
+          status: 'BOOKED',
         },
       },
       {
@@ -109,6 +124,8 @@ export const transactionsFirstPage = {
           payer: 'Adam Silver',
           payee: 'KAUFLAND KOELN KALK 22',
           currency: 'EUR',
+          description: null,
+          status: 'BOOKED',
         },
       },
       {
@@ -121,6 +138,8 @@ export const transactionsFirstPage = {
           payer: 'Kate Silver',
           payee: 'ALDI SUED',
           currency: 'EUR',
+          description: null,
+          status: 'BOOKED',
         },
       },
       {
@@ -133,6 +152,8 @@ export const transactionsFirstPage = {
           payer: 'Kate Silver',
           payee: 'KAUFLAND KOELN KALK 22',
           currency: 'EUR',
+          description: null,
+          status: 'BOOKED',
         },
       },
       {
@@ -145,6 +166,8 @@ export const transactionsFirstPage = {
           payer: 'Kate Silver',
           payee: 'DM DROGERIE SAGT DANKE',
           currency: 'EUR',
+          description: null,
+          status: 'BOOKED',
         },
       },
       {
@@ -157,6 +180,8 @@ export const transactionsFirstPage = {
           payer: 'Kate Silver',
           payee: 'ALDI SUED',
           currency: 'EUR',
+          description: null,
+          status: 'BOOKED',
         },
       },
       {
@@ -169,6 +194,8 @@ export const transactionsFirstPage = {
           payer: 'Adam Silver',
           payee: 'KAUFLAND KOELN KALK 22',
           currency: 'EUR',
+          description: null,
+          status: 'BOOKED',
         },
       },
       {
@@ -181,6 +208,8 @@ export const transactionsFirstPage = {
           payer: 'Kate Silver',
           payee: 'KAUFLAND KOELN KALK 22',
           currency: 'EUR',
+          description: null,
+          status: 'BOOKED',
         },
       },
       {
@@ -193,6 +222,8 @@ export const transactionsFirstPage = {
           payer: 'Adam Silver',
           payee: 'REWE',
           currency: 'EUR',
+          description: null,
+          status: 'BOOKED',
         },
       },
       {
@@ -205,6 +236,8 @@ export const transactionsFirstPage = {
           payer: 'Adam Silver',
           payee: 'KAUFLAND KOELN KALK 22',
           currency: 'EUR',
+          description: null,
+          status: 'BOOKED',
         },
       },
       {
@@ -217,6 +250,8 @@ export const transactionsFirstPage = {
           payer: 'Adam Silver',
           payee: 'KAUFLAND KOELN KALK 22',
           currency: 'EUR',
+          description: null,
+          status: 'BOOKED',
         },
       },
       {
@@ -229,6 +264,8 @@ export const transactionsFirstPage = {
           payer: 'Kate Silver',
           payee: 'C24 Gemeinschaftskonto',
           currency: 'EUR',
+          description: null,
+          status: 'BOOKED',
         },
       },
       {
@@ -241,6 +278,8 @@ export const transactionsFirstPage = {
           payer: 'Kate Silver',
           payee: 'KAUFLAND KOELN KALK 22',
           currency: 'EUR',
+          description: null,
+          status: 'BOOKED',
         },
       },
       {
@@ -253,8 +292,10 @@ export const transactionsFirstPage = {
           payer: 'Adam Silver',
           payee: 'S-mart Lebensmit.',
           currency: 'EUR',
+          description: null,
+          status: 'BOOKED',
         },
       },
     ],
   },
-} as unknown as GetTransactionsByAccountIdQuery;
+} satisfies Wire<GetTransactionsByAccountIdQuery>;

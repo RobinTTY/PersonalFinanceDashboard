@@ -10,9 +10,20 @@ function monthlyPoints(values: number[]) {
 
 const chartMock = vi.hoisted(() => ({
   setOption: vi.fn(),
+  clear: vi.fn(),
   resize: vi.fn(),
   dispose: vi.fn(),
 }));
+
+let resizeContainer: () => void;
+
+class ResizeObserverMock {
+  constructor(callback: () => void) {
+    resizeContainer = callback;
+  }
+  observe() {}
+  disconnect() {}
+}
 
 vi.mock('echarts/core', () => ({
   use: vi.fn(),
@@ -29,6 +40,11 @@ vi.mock('echarts/core', () => ({
 describe('NetWorthLineChart', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubGlobal('ResizeObserver', ResizeObserverMock);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it('initializes ECharts and applies axis/series options', () => {
@@ -58,18 +74,34 @@ describe('NetWorthLineChart', () => {
     );
   });
 
-  it('resizes chart on window resize and disposes on unmount', () => {
+  it('resizes the chart with its container and disposes it on unmount', () => {
     const { unmount } = render(<NetWorthLineChart points={monthlyPoints([12000, 13000])} />);
 
-    window.dispatchEvent(new Event('resize'));
+    resizeContainer();
     expect(chartMock.resize).toHaveBeenCalledTimes(1);
 
     unmount();
     expect(chartMock.dispose).toHaveBeenCalledTimes(1);
   });
 
-  it('does not initialize chart when data is empty', () => {
+  it('updates the chart instead of creating a new one when the data changes', () => {
+    const { rerender } = render(<NetWorthLineChart points={monthlyPoints([12000, 13000])} />);
+
+    rerender(<NetWorthLineChart points={monthlyPoints([12000, 13000, 14000])} />);
+
+    expect(echarts.init).toHaveBeenCalledTimes(1);
+    expect(chartMock.dispose).not.toHaveBeenCalled();
+    expect(chartMock.setOption).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        series: [expect.objectContaining({ data: [12000, 13000, 14000] })],
+      })
+    );
+  });
+
+  it('draws nothing without data', () => {
     render(<NetWorthLineChart points={[]} />);
-    expect(echarts.init).not.toHaveBeenCalled();
+
+    expect(chartMock.setOption).not.toHaveBeenCalled();
+    expect(chartMock.clear).toHaveBeenCalled();
   });
 });

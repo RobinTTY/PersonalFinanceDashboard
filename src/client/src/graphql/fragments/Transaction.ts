@@ -1,7 +1,6 @@
-import { gql, TypedDocumentNode } from '@apollo/client';
-import { TransactionFragment } from '../types/graphql';
+import { graphql } from '@graphql-types/gql';
 
-export const Transaction: TypedDocumentNode<TransactionFragment> = gql`
+export const Transaction = graphql(`
   fragment Transaction on Transaction {
     id
     valueDate
@@ -12,4 +11,4 @@ export const Transaction: TypedDocumentNode<TransactionFragment> = gql`
     currency
     status
   }
-`;
+`);

@@ -1,8 +1,6 @@
-import { gql, TypedDocumentNode } from '@apollo/client';
-import { AuthRequestWithAccountsFragment } from '../types/graphql';
-import { SyncStatusFields } from './SyncStatusFields';
+import { graphql } from '@graphql-types/gql';
 
-export const AuthRequestWithAccounts: TypedDocumentNode<AuthRequestWithAccountsFragment> = gql`
+export const AuthRequestWithAccounts = graphql(`
   fragment AuthRequestWithAccounts on AuthenticationRequest {
     id
     externalId
@@ -38,5 +36,4 @@ export const AuthRequestWithAccounts: TypedDocumentNode<AuthRequestWithAccountsF
       }
     }
   }
-  ${SyncStatusFields}
-`;
+`);

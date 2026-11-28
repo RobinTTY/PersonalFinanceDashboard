@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { IconChevronRight } from '@tabler/icons-react';
+import { IconChevronRight, type Icon as TablerIcon } from '@tabler/icons-react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { Box, Collapse, Group, Text, ThemeIcon, UnstyledButton } from '@mantine/core';
 import classes from './NavbarLinksGroup.module.css';
 
 export interface LinksGroupProps {
-  icon: React.FC<any>;
+  icon: TablerIcon;
   label: string;
   link?: string;
   initiallyOpened?: boolean;

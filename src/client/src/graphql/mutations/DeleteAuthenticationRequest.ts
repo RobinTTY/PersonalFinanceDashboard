@@ -1,8 +1,6 @@
-import { gql, TypedDocumentNode } from '@apollo/client';
-import { DeleteAuthenticationRequestMutation } from '../types/graphql';
+import { graphql } from '@graphql-types/gql';
 
-export const DeleteAuthenticationRequest: TypedDocumentNode<DeleteAuthenticationRequestMutation> =
-  gql(`
+export const DeleteAuthenticationRequest = graphql(`
   mutation DeleteAuthenticationRequest($authenticationId: UUID!) {
     deleteAuthenticationRequest(input: { authenticationId: $authenticationId }) {
       deleteResponse {

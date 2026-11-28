@@ -1,12 +1,7 @@
-import { gql, TypedDocumentNode } from '@apollo/client';
-import { SetBankAccountIncludeInAnalyticsMutation } from '../types/graphql';
+import { graphql } from '@graphql-types/gql';
 
-export const SetBankAccountIncludeInAnalytics: TypedDocumentNode<SetBankAccountIncludeInAnalyticsMutation> =
-  gql(`
-  mutation SetBankAccountIncludeInAnalytics(
-    $bankAccountId: UUID!
-    $includeInAnalytics: Boolean!
-  ) {
+export const SetBankAccountIncludeInAnalytics = graphql(`
+  mutation SetBankAccountIncludeInAnalytics($bankAccountId: UUID!, $includeInAnalytics: Boolean!) {
     setBankAccountIncludeInAnalytics(
       input: { bankAccountId: $bankAccountId, includeInAnalytics: $includeInAnalytics }
     ) {

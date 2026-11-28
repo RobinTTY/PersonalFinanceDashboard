@@ -1,7 +1,6 @@
-import { gql, TypedDocumentNode } from '@apollo/client';
-import { BankAccountDetailsFragment } from '../types/graphql';
+import { graphql } from '@graphql-types/gql';
 
-export const BankAccountDetails: TypedDocumentNode<BankAccountDetailsFragment> = gql`
+export const BankAccountDetails = graphql(`
   fragment BankAccountDetails on BankAccount {
     id
     iban
@@ -18,4 +17,4 @@ export const BankAccountDetails: TypedDocumentNode<BankAccountDetailsFragment> =
       logoUri
     }
   }
-`;
+`);

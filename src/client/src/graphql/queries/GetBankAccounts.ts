@@ -1,14 +1,17 @@
-import { gql, TypedDocumentNode } from '@apollo/client';
-import { BankAccountSummary } from '../fragments/BankAccountSummary';
-import { GetBankAccountsQuery } from '../types/graphql';
+import { graphql } from '@graphql-types/gql';
 
-export const GetBankAccounts: TypedDocumentNode<GetBankAccountsQuery> = gql`
-  query GetBankAccounts {
-    bankAccounts(first: 50, where: { includeInAnalytics: { eq: true } }) {
+/** The most accounts the server returns at once. */
+export const BANK_ACCOUNTS_LIMIT = 50;
+
+export const GetBankAccounts = graphql(`
+  query GetBankAccounts($first: Int!) {
+    bankAccounts(first: $first, where: { includeInAnalytics: { eq: true } }) {
       nodes {
         ...BankAccountSummary
       }
+      pageInfo {
+        hasNextPage
+      }
     }
   }
-  ${BankAccountSummary}
-`;
+`);

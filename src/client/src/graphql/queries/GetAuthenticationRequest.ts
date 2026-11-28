@@ -1,7 +1,6 @@
-import { gql, TypedDocumentNode } from '@apollo/client';
-import { GetAuthenticationRequestQuery } from '../types/graphql';
+import { graphql } from '@graphql-types/gql';
 
-export const GetAuthenticationRequest: TypedDocumentNode<GetAuthenticationRequestQuery> = gql(`
+export const GetAuthenticationRequest = graphql(`
   query GetAuthenticationRequest($authenticationId: UUID!) {
     authenticationRequest(authenticationId: $authenticationId) {
       id

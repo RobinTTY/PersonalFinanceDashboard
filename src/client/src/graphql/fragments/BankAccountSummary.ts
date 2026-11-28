@@ -1,8 +1,6 @@
-import { gql, TypedDocumentNode } from '@apollo/client';
-import { BankAccountSummaryFragment } from '../types/graphql';
-import { SyncStatusFields } from './SyncStatusFields';
+import { graphql } from '@graphql-types/gql';
 
-export const BankAccountSummary: TypedDocumentNode<BankAccountSummaryFragment> = gql`
+export const BankAccountSummary = graphql(`
   fragment BankAccountSummary on BankAccount {
     id
     iban
@@ -17,5 +15,4 @@ export const BankAccountSummary: TypedDocumentNode<BankAccountSummaryFragment> =
       ...SyncStatusFields
     }
   }
-  ${SyncStatusFields}
-`;
+`);

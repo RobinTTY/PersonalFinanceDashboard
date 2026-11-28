@@ -82,5 +82,6 @@ export const bankAccountsData = {
         },
       },
     ],
+    pageInfo: { __typename: 'PageInfo', hasNextPage: false },
   },
 } satisfies GetBankAccountsQuery;

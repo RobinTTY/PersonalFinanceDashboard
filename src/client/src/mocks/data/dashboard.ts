@@ -1,4 +1,5 @@
 import type { GetNetWorthHistoryQuery } from '@graphql-types/graphql';
+import type { Wire } from '../wire';
 
 const DAYS = 365;
 
@@ -15,16 +16,13 @@ const points = Array.from({ length: DAYS }, (_, index) => {
   date.setDate(date.getDate() - (DAYS - 1 - index));
   const value = 8000 + index * 12 + Math.sin(index / 9) * 600 + Math.sin(index / 2) * 120;
   return {
-    __typename: 'NetWorthPoint',
+    __typename: 'NetWorthPoint' as const,
     date: toDateScalar(date),
     value: Math.round(value * 100) / 100,
   };
 });
 
-/**
- * The `GetNetWorthHistory` response in the shape the server sends, with dates as strings. Apollo's type policies
- * convert them to `Date`s when the result is read, the cast reconciles that with the generated type.
- */
+/** The `GetNetWorthHistory` response. */
 export const dashboardData = {
   bankAccounts: {
     __typename: 'BankAccountsConnection',
@@ -42,4 +40,4 @@ export const dashboardData = {
     ],
   },
   netWorthHistory: [{ __typename: 'NetWorthSeries', currency: 'EUR', points }],
-} as unknown as GetNetWorthHistoryQuery;
+} satisfies Wire<GetNetWorthHistoryQuery>;

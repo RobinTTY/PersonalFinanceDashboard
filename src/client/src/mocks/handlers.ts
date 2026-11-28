@@ -3,10 +3,17 @@ import type {
   CreateAuthenticationRequestMutationVariables,
   DeleteAuthenticationRequestMutation,
   DeleteAuthenticationRequestMutationVariables,
+  GetAuthenticationRequestQuery,
   GetAuthenticationRequestQueryVariables,
+  GetAuthRequestsWithAccountsQuery,
+  GetAuthRequestWithAccountsQuery,
   GetAuthRequestWithAccountsQueryVariables,
   GetBankAccountQuery,
   GetBankAccountQueryVariables,
+  GetBankAccountsQuery,
+  GetBankAccountsQueryVariables,
+  GetBankingInstitutionsQuery,
+  GetNetWorthHistoryQuery,
   GetTransactionsByAccountIdQuery,
   GetTransactionsByAccountIdQueryVariables,
   SetBankAccountIncludeInAnalyticsMutation,
@@ -19,6 +26,7 @@ import { bankAccountsData } from './data/bankAccounts';
 import { dashboardData } from './data/dashboard';
 import { bankingInstitutionsData } from './data/institutions';
 import { transactionsFirstPage } from './data/transactions';
+import type { Wire } from './wire';
 
 /**
  * MSW request handlers for the GraphQL API.
@@ -29,11 +37,15 @@ import { transactionsFirstPage } from './data/transactions';
  * when the id is unknown, so any argument still yields a usable response.
  */
 export const handlers = [
-  graphql.query('GetNetWorthHistory', () => HttpResponse.json({ data: dashboardData })),
+  graphql.query<Wire<GetNetWorthHistoryQuery>>('GetNetWorthHistory', () =>
+    HttpResponse.json({ data: dashboardData })
+  ),
 
-  graphql.query('GetBankAccounts', () => HttpResponse.json({ data: bankAccountsData })),
+  graphql.query<GetBankAccountsQuery, GetBankAccountsQueryVariables>('GetBankAccounts', () =>
+    HttpResponse.json({ data: bankAccountsData })
+  ),
 
-  graphql.query('GetBankingInstitutions', () =>
+  graphql.query<GetBankingInstitutionsQuery>('GetBankingInstitutions', () =>
     HttpResponse.json({ data: bankingInstitutionsData })
   ),
 
@@ -46,7 +58,7 @@ export const handlers = [
     }
   ),
 
-  graphql.query<GetTransactionsByAccountIdQuery, GetTransactionsByAccountIdQueryVariables>(
+  graphql.query<Wire<GetTransactionsByAccountIdQuery>, GetTransactionsByAccountIdQueryVariables>(
     'GetTransactionsByAccountId',
     ({ variables }) => {
       // The fixture is a single page. For paginated follow-up requests (`after`), return
@@ -71,52 +83,52 @@ export const handlers = [
     }
   ),
 
-  graphql.query('GetAuthRequestsWithAccounts', () =>
+  graphql.query<Wire<GetAuthRequestsWithAccountsQuery>>('GetAuthRequestsWithAccounts', () =>
     HttpResponse.json({ data: { authenticationRequests: authenticationRequestsData } })
   ),
 
-  graphql.query<
-    { authenticationRequest: (typeof authenticationRequestsData)[number] | null },
-    GetAuthRequestWithAccountsQueryVariables
-  >('GetAuthRequestWithAccounts', ({ variables }) => {
-    const authenticationRequest =
-      authenticationRequestsData.find((request) => request.id === variables.authenticationId) ??
-      authenticationRequestsData[0] ??
-      null;
-    return HttpResponse.json({ data: { authenticationRequest } });
-  }),
+  graphql.query<Wire<GetAuthRequestWithAccountsQuery>, GetAuthRequestWithAccountsQueryVariables>(
+    'GetAuthRequestWithAccounts',
+    ({ variables }) => {
+      const authenticationRequest =
+        authenticationRequestsData.find((request) => request.id === variables.authenticationId) ??
+        authenticationRequestsData[0] ??
+        null;
+      return HttpResponse.json({ data: { authenticationRequest } });
+    }
+  ),
 
   // The narrower GetAuthenticationRequest selection is satisfied by the same records;
   // Apollo reads only the fields its query asks for, so extra fixture fields are harmless.
-  graphql.query<
-    { authenticationRequest: (typeof authenticationRequestsData)[number] | null },
-    GetAuthenticationRequestQueryVariables
-  >('GetAuthenticationRequest', ({ variables }) => {
-    const authenticationRequest =
-      authenticationRequestsData.find((request) => request.id === variables.authenticationId) ??
-      authenticationRequestsData[0] ??
-      null;
-    return HttpResponse.json({ data: { authenticationRequest } });
-  }),
+  graphql.query<Wire<GetAuthenticationRequestQuery>, GetAuthenticationRequestQueryVariables>(
+    'GetAuthenticationRequest',
+    ({ variables }) => {
+      const authenticationRequest =
+        authenticationRequestsData.find((request) => request.id === variables.authenticationId) ??
+        authenticationRequestsData[0] ??
+        null;
+      return HttpResponse.json({ data: { authenticationRequest } });
+    }
+  ),
 
   graphql.mutation<
-    CreateAuthenticationRequestMutation,
+    Wire<CreateAuthenticationRequestMutation>,
     CreateAuthenticationRequestMutationVariables
   >('CreateAuthenticationRequest', ({ variables }) => {
-    const data = {
+    const data: Wire<CreateAuthenticationRequestMutation> = {
       createAuthenticationRequest: {
         __typename: 'CreateAuthenticationRequestPayload',
         authenticationRequest: {
           __typename: 'AuthenticationRequest',
           id: 'a0000000-0000-0000-0000-000000000000',
           externalId: 'b0000000-0000-0000-0000-000000000000',
-          status: 'CREATED',
+          status: 'PENDING',
           authenticationLink: `https://ob.gocardless.com/ob-psd2/start/00000000-0000-0000-0000-000000000000/${variables.institutionId}`,
           associatedAccounts: [],
         },
       },
     };
-    return HttpResponse.json({ data: data as unknown as CreateAuthenticationRequestMutation });
+    return HttpResponse.json({ data });
   }),
 
   graphql.mutation<

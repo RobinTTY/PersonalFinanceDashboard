@@ -1,10 +1,9 @@
-import { gql, TypedDocumentNode } from '@apollo/client';
-import { GetBankingInstitutionsQuery } from '../types/graphql';
+import { graphql } from '@graphql-types/gql';
 
-export const GetBankingInstitutions: TypedDocumentNode<GetBankingInstitutionsQuery> = gql(`
-  query GetBankingInstitutions($countryCode: String $first: Int){
-    bankingInstitutions(countryCode: $countryCode first: $first) {
-      pageInfo{
+export const GetBankingInstitutions = graphql(`
+  query GetBankingInstitutions($countryCode: String, $first: Int) {
+    bankingInstitutions(countryCode: $countryCode, first: $first) {
+      pageInfo {
         hasNextPage
         hasPreviousPage
         startCursor

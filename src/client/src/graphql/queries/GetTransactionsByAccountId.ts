@@ -1,14 +1,6 @@
-import { gql, TypedDocumentNode } from '@apollo/client';
-import { Transaction } from '../fragments/Transaction';
-import {
-  GetTransactionsByAccountIdQuery,
-  GetTransactionsByAccountIdQueryVariables,
-} from '../types/graphql';
+import { graphql } from '@graphql-types/gql';
 
-export const GetTransactionsByAccountId: TypedDocumentNode<
-  GetTransactionsByAccountIdQuery,
-  GetTransactionsByAccountIdQueryVariables
-> = gql`
+export const GetTransactionsByAccountId = graphql(`
   query GetTransactionsByAccountId(
     $accountId: UUID!
     $first: Int
@@ -35,5 +27,4 @@ export const GetTransactionsByAccountId: TypedDocumentNode<
       }
     }
   }
-  ${Transaction}
-`;
+`);

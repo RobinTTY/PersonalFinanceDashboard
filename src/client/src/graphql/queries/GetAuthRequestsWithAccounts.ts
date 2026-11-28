@@ -1,12 +1,9 @@
-import { gql, TypedDocumentNode } from '@apollo/client';
-import { AuthRequestWithAccounts } from '../fragments/AuthRequestWithAccounts';
-import { GetAuthRequestsWithAccountsQuery } from '../types/graphql';
+import { graphql } from '@graphql-types/gql';
 
-export const GetAuthRequestsWithAccounts: TypedDocumentNode<GetAuthRequestsWithAccountsQuery> = gql`
+export const GetAuthRequestsWithAccounts = graphql(`
   query GetAuthRequestsWithAccounts {
     authenticationRequests {
       ...AuthRequestWithAccounts
     }
   }
-  ${AuthRequestWithAccounts}
-`;
+`);

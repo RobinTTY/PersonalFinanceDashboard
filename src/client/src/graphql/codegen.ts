@@ -9,12 +9,17 @@ const config: CodegenConfig = {
   // Exported from the server with `npm run graphql-schema-export`
   schema: 'src/graphql/schema.graphql',
   // Tests may define documents that aren't part of the schema
-  documents: ['src/**/*.{ts,tsx}', '!src/**/*.test.{ts,tsx}'],
+  documents: ['src/**/*.{ts,tsx}', '!src/**/*.test.{ts,tsx}', '!src/graphql/types/**'],
   ignoreNoDocuments: true,
   hooks: { afterAllFileWrite: ['prettier --write'] },
   generates: {
-    'src/graphql/types/graphql.ts': {
-      plugins: ['typescript', 'typescript-operations'],
+    // `graphql()` returns the documents typed with their result and variables
+    'src/graphql/types/': {
+      preset: 'client',
+      presetConfig: {
+        // Components read the fields of the fragments they're passed directly
+        fragmentMasking: false,
+      },
       config: {
         avoidOptionals: {
           /**

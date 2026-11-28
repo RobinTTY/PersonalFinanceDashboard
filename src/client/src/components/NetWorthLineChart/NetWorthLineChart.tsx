@@ -57,10 +57,35 @@ export function NetWorthLineChart({
   currency,
 }: NetWorthLineChartProps) {
   const chartContainerRef = useRef<HTMLDivElement | null>(null);
+  const chartRef = useRef<echarts.ECharts | null>(null);
   const colorScheme = useComputedColorScheme('light');
 
   useEffect(() => {
-    if (!chartContainerRef.current || points.length === 0) {
+    const container = chartContainerRef.current;
+    if (!container) {
+      return;
+    }
+
+    const chart = echarts.init(container, undefined, { renderer: 'svg' });
+    chartRef.current = chart;
+    // Follows any change of the container's size, not only of the window's
+    const observer = new ResizeObserver(() => chart.resize());
+    observer.observe(container);
+
+    return () => {
+      observer.disconnect();
+      chart.dispose();
+      chartRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    const chart = chartRef.current;
+    if (!chart) {
+      return;
+    }
+    if (points.length === 0) {
+      chart.clear();
       return;
     }
 
@@ -81,116 +106,106 @@ export function NetWorthLineChart({
       maximumFractionDigits: 1,
     });
 
-    const chart = echarts.init(chartContainerRef.current, undefined, {
-      renderer: 'svg',
-    });
-
-    chart.setOption({
-      grid: { left: 8, right: 16, top: 16, bottom: 8, containLabel: true },
-      tooltip: {
-        trigger: 'axis',
-        backgroundColor: palette.tooltipBg,
-        borderColor: palette.tooltipBorder,
-        borderWidth: 1,
-        padding: [8, 12],
-        extraCssText: 'border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);',
-        axisPointer: {
-          type: 'line',
-          lineStyle: { color: palette.accent, width: 1, type: 'dashed', opacity: 0.6 },
-        },
-        formatter: (params: unknown) => {
-          const point = (Array.isArray(params) ? params[0] : params) as {
-            axisValueLabel?: string;
-            name?: string;
-            value: number;
-          };
-          const label = point.axisValueLabel ?? point.name ?? '';
-          const value = formatMoney(point.value, currency);
-          return `
+    // Replacing instead of merging the options draws the line again from the left, rather than morphing the
+    // previous points into the new ones
+    chart.setOption(
+      {
+        grid: { left: 8, right: 16, top: 16, bottom: 8, containLabel: true },
+        tooltip: {
+          trigger: 'axis',
+          backgroundColor: palette.tooltipBg,
+          borderColor: palette.tooltipBorder,
+          borderWidth: 1,
+          padding: [8, 12],
+          extraCssText: 'border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);',
+          axisPointer: {
+            type: 'line',
+            lineStyle: { color: palette.accent, width: 1, type: 'dashed', opacity: 0.6 },
+          },
+          formatter: (params: unknown) => {
+            const point = (Array.isArray(params) ? params[0] : params) as {
+              axisValueLabel?: string;
+              name?: string;
+              value: number;
+            };
+            const label = point.axisValueLabel ?? point.name ?? '';
+            const value = formatMoney(point.value, currency);
+            return `
             <div style="font-weight:600;color:${palette.inkStrong};margin-bottom:4px">${label}</div>
             <div style="display:flex;align-items:center;gap:8px;white-space:nowrap">
               <span style="width:8px;height:8px;border-radius:50%;background:${palette.accent}"></span>
               <span style="color:${palette.inkMuted}">${seriesName}</span>
               <span style="margin-left:16px;font-weight:600;color:${palette.inkStrong}">${value}</span>
             </div>`;
-        },
-      },
-      xAxis: {
-        type: 'category',
-        data: labels,
-        boundaryGap: false,
-        axisLine: { show: false },
-        axisTick: { show: false },
-        axisLabel: {
-          color: palette.axisLabel,
-          fontSize: 11,
-          margin: 12,
-          hideOverlap: true,
-        },
-      },
-      yAxis: {
-        type: 'value',
-        scale: true,
-        min: yAxisMin,
-        max: yAxisMax,
-        interval: yAxisInterval,
-        splitNumber: 4,
-        axisLine: { show: false },
-        axisTick: { show: false },
-        axisLabel: {
-          color: palette.axisLabel,
-          fontSize: 11,
-          margin: 12,
-          formatter: (value: number) => compactFormatter.format(value),
-        },
-        splitLine: {
-          lineStyle: { color: palette.grid, type: 'dashed' },
-        },
-      },
-      series: [
-        {
-          name: seriesName,
-          type: 'line',
-          smooth: true,
-          showSymbol: false,
-          symbol: 'circle',
-          symbolSize: 8,
-          sampling: 'lttb',
-          lineStyle: {
-            width: 2,
-            color: palette.accent,
-            shadowColor: palette.areaTop,
-            shadowBlur: 12,
-            shadowOffsetY: 6,
           },
-          itemStyle: {
-            color: palette.accent,
-            borderColor: palette.surface,
-            borderWidth: 2,
-          },
-          areaStyle: {
-            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-              { offset: 0, color: palette.areaTop },
-              { offset: 1, color: palette.areaBottom },
-            ]),
-          },
-          emphasis: { focus: 'series', scale: 1.4 },
-          data,
         },
-      ],
-    });
-
-    const handleResize = () => {
-      chart.resize();
-    };
-
-    window.addEventListener('resize', handleResize);
-
-    return () => {
-      window.removeEventListener('resize', handleResize);
-      chart.dispose();
-    };
-  }, [points, seriesName, height, currency, colorScheme]);
+        xAxis: {
+          type: 'category',
+          data: labels,
+          boundaryGap: false,
+          axisLine: { show: false },
+          axisTick: { show: false },
+          axisLabel: {
+            color: palette.axisLabel,
+            fontSize: 11,
+            margin: 12,
+            hideOverlap: true,
+          },
+        },
+        yAxis: {
+          type: 'value',
+          scale: true,
+          min: yAxisMin,
+          max: yAxisMax,
+          interval: yAxisInterval,
+          splitNumber: 4,
+          axisLine: { show: false },
+          axisTick: { show: false },
+          axisLabel: {
+            color: palette.axisLabel,
+            fontSize: 11,
+            margin: 12,
+            formatter: (value: number) => compactFormatter.format(value),
+          },
+          splitLine: {
+            lineStyle: { color: palette.grid, type: 'dashed' },
+          },
+        },
+        series: [
+          {
+            name: seriesName,
+            type: 'line',
+            smooth: true,
+            showSymbol: false,
+            symbol: 'circle',
+            symbolSize: 8,
+            sampling: 'lttb',
+            lineStyle: {
+              width: 2,
+              color: palette.accent,
+              shadowColor: palette.areaTop,
+              shadowBlur: 12,
+              shadowOffsetY: 6,
+            },
+            itemStyle: {
+              color: palette.accent,
+              borderColor: palette.surface,
+              borderWidth: 2,
+            },
+            areaStyle: {
+              color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                { offset: 0, color: palette.areaTop },
+                { offset: 1, color: palette.areaBottom },
+              ]),
+            },
+            emphasis: { focus: 'series', scale: 1.4 },
+            data,
+          },
+        ],
+      },
+      { notMerge: true }
+    );
+  }, [points, seriesName, currency, colorScheme]);
 
   return <div ref={chartContainerRef} style={{ width: '100%', height }} />;
 }

@@ -1,11 +1,10 @@
-import { gql, TypedDocumentNode } from '@apollo/client';
-import { SyncStatusFieldsFragment } from '../types/graphql';
+import { graphql } from '@graphql-types/gql';
 
-export const SyncStatusFields: TypedDocumentNode<SyncStatusFieldsFragment> = gql`
+export const SyncStatusFields = graphql(`
   fragment SyncStatusFields on SyncStatus {
     state
     lastSuccessfulSync
     lastError
     nextRetry
   }
-`;
+`);

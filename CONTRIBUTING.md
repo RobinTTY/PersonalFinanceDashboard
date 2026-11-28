@@ -42,3 +42,8 @@ The [README](./README.md) explains how to set up and run the project. These are 
   export it (`npm run graphql-schema-export`), then regenerate the types (`npm run graphql-types-generate`), which
   is also needed after changing a query. CI fails if either is out of date, the pre-push hook checks it before
   pushing.
+- Declare queries, mutations and fragments with `graphql()` from `@graphql-types/gql`. The returned document is
+  typed with its result and variables once the types are regenerated. Fragments are spread by name, without
+  interpolating them.
+- Type mock data with the generated types wrapped in `Wire<…>` (`src/mocks/wire.ts`), which matches what the
+  server sends, instead of casting it.

@@ -1,5 +1,5 @@
 import { MockedProvider } from '@apollo/client/testing/react';
-import { GetBankAccounts } from '@graphql-queries/GetBankAccounts';
+import { BANK_ACCOUNTS_LIMIT, GetBankAccounts } from '@graphql-queries/GetBankAccounts';
 import { GetTransactionsByAccountId } from '@graphql-queries/GetTransactionsByAccountId';
 import { SyncState } from '@graphql-types/graphql';
 import { render, screen } from '@testing-library/react';
@@ -12,7 +12,7 @@ import { useRefetchOnDataSynchronized } from './useRefetchOnDataSynchronized';
 const ACCOUNT_ID = 'a1000000-0000-0000-0000-000000000001';
 
 const bankAccounts = (lastSuccessfulSync: string | null) => ({
-  request: { query: GetBankAccounts },
+  request: { query: GetBankAccounts, variables: { first: BANK_ACCOUNTS_LIMIT } },
   result: {
     data: {
       bankAccounts: {
@@ -35,6 +35,7 @@ const bankAccounts = (lastSuccessfulSync: string | null) => ({
             },
           },
         ],
+        pageInfo: { __typename: 'PageInfo', hasNextPage: false },
       },
     },
   },
