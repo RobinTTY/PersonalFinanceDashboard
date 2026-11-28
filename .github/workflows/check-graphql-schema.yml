@@ -10,6 +10,7 @@ on:
       - 'src/client/**'
       - 'global.json'
       - '.github/workflows/check-graphql-schema.yml'
+      - '.github/actions/setup-client/**'
   push:
     branches:
       - 'main'
@@ -18,6 +19,7 @@ on:
       - 'src/client/**'
       - 'global.json'
       - '.github/workflows/check-graphql-schema.yml'
+      - '.github/actions/setup-client/**'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.number || github.sha }}
@@ -34,13 +36,7 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: src/client/.nvmrc
-          cache: npm
-          cache-dependency-path: src/client/package-lock.json
-      - name: Install dependencies
-        run: npm ci
+      - uses: ./.github/actions/setup-client
       - name: Export the schema
         run: npm run graphql-schema-export
       - name: Check that the committed schema is up to date
