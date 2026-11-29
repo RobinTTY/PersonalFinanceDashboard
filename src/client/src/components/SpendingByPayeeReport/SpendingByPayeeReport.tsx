@@ -13,13 +13,16 @@ import {
   Stack,
   Text,
   useComputedColorScheme,
+  useMantineTheme,
 } from '@mantine/core';
+import { useElementSize, useMediaQuery } from '@mantine/hooks';
 import { useNow } from '@/hooks/useNow';
 import { PayeeSpendingDonut } from './PayeeSpendingDonut';
 import { PayeeSpendingList } from './PayeeSpendingList';
 import { SLICE_PALETTES, SLICE_PAYEES, sliceColors } from './utility/sliceColors';
 import {
   foldPayees,
+  formatPeriod,
   PERIOD_OPTIONS,
   periodDays,
   PeriodKey,
@@ -28,6 +31,9 @@ import {
 import classes from './SpendingByPayeeReport.module.css';
 
 const CHART_HEIGHT = 240;
+const CHART_MIN_SIZE = 200;
+/** The largest share of the report's width the chart takes beside the list. */
+const CHART_MAX_WIDTH = 0.4;
 
 interface SpendingByPayeeReportProps {
   defaultPeriod?: PeriodKey;
@@ -42,6 +48,10 @@ export function SpendingByPayeeReport({ defaultPeriod = 'thisYear' }: SpendingBy
   const [showAll, setShowAll] = useState(false);
   const [highlightedSlice, setHighlightedSlice] = useState<number | null>(null);
   const palette = SLICE_PALETTES[useComputedColorScheme('light')];
+  const theme = useMantineTheme();
+  const stacked = useMediaQuery(`(max-width: ${theme.breakpoints.md})`);
+  const { ref: bodyRef, width: bodyWidth } = useElementSize();
+  const [slicesHeight, setSlicesHeight] = useState(0);
 
   // The days only change at midnight, so the query isn't sent again in between
   const now = useNow();
@@ -68,6 +78,9 @@ export function SpendingByPayeeReport({ defaultPeriod = 'thisYear' }: SpendingBy
   const total = series?.total ?? 0;
   const canFold = (payees?.length ?? 0) > slices.length;
 
+  // Beside the list, the chart is as tall as the rows of its slices, so it doesn't grow when all payees are shown
+  const chartSize = Math.max(CHART_MIN_SIZE, Math.min(slicesHeight, bodyWidth * CHART_MAX_WIDTH));
+
   return (
     <Stack gap="lg">
       <Group justify="space-between" align="flex-start">
@@ -75,12 +88,8 @@ export function SpendingByPayeeReport({ defaultPeriod = 'thisYear' }: SpendingBy
           <Text size="sm" fw={600} tt="uppercase" c="dimmed" style={{ letterSpacing: '0.05em' }}>
             Spending by payee
           </Text>
-          <Text fz={32} fw={700} lh={1.15}>
-            {series ? formatMoney(total, currency) : '—'}
-          </Text>
           <Text size="sm" c="dimmed">
-            {series ? `Across ${pluralize(payees?.length ?? 0, 'payee')}` : 'No spending'} ·{' '}
-            {PERIOD_OPTIONS.find((option) => option.value === period)?.label}
+            {formatPeriod({ from, to })}
           </Text>
         </Stack>
 
@@ -122,6 +131,7 @@ export function SpendingByPayeeReport({ defaultPeriod = 'thisYear' }: SpendingBy
         </Center>
       ) : (
         <div
+          ref={bodyRef}
           className={classes.body}
           aria-busy={loading}
           style={{ opacity: loading ? 0.6 : 1, transition: 'opacity 150ms ease' }}
@@ -134,7 +144,13 @@ export function SpendingByPayeeReport({ defaultPeriod = 'thisYear' }: SpendingBy
             currency={currency}
             highlighted={highlightedSlice}
             onHover={setHighlightedSlice}
-            height={CHART_HEIGHT}
+            summary={{
+              title: 'Total spending',
+              value: formatMoney(total, currency),
+              caption: pluralize(payees?.length ?? 0, 'payee'),
+            }}
+            width={stacked ? '100%' : chartSize}
+            height={stacked ? CHART_HEIGHT : chartSize}
           />
           <Stack gap="sm">
             <PayeeSpendingList
@@ -145,6 +161,8 @@ export function SpendingByPayeeReport({ defaultPeriod = 'thisYear' }: SpendingBy
               sliceColors={colors}
               highlightedSlice={highlightedSlice}
               onHoverSlice={setHighlightedSlice}
+              measuredRows={slices.length}
+              onMeasure={setSlicesHeight}
             />
             {canFold && (
               <Anchor

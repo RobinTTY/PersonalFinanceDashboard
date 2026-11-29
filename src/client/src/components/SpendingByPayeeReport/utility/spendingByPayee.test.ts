@@ -1,4 +1,10 @@
-import { foldPayees, formatShare, PayeeSpending, periodDays } from './spendingByPayee';
+import {
+  foldPayees,
+  formatPeriod,
+  formatShare,
+  PayeeSpending,
+  periodDays,
+} from './spendingByPayee';
 
 function payee(name: string, amount: number, transactionCount = 1): PayeeSpending {
   return { payee: name, amount, transactionCount };
@@ -51,5 +57,17 @@ describe('formatShare', () => {
 
   it('marks a share that would round to nothing', () => {
     expect(formatShare(1, 1000)).toMatch(/^</);
+  });
+});
+
+describe('formatPeriod', () => {
+  it('formats the days as a range in the local time zone', () => {
+    const expected = new Intl.DateTimeFormat(undefined, {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    }).formatRange(new Date(2026, 0, 1), new Date(2026, 10, 29));
+
+    expect(formatPeriod({ from: '2026-01-01', to: '2026-11-29' })).toBe(expected);
   });
 });

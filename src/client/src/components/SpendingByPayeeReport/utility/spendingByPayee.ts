@@ -54,6 +54,17 @@ export function periodDays(period: PeriodKey, today: Date): Period {
 }
 
 /**
+ * Formats the days of a period as a range in the user's locale, e.g. "Jan 1 – Nov 29, 2026".
+ */
+export function formatPeriod({ from, to }: Period): string {
+  return new Intl.DateTimeFormat(undefined, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  }).formatRange(fromDateScalar(from), fromDateScalar(to));
+}
+
+/**
  * Keeps the `limit` largest payees and folds the rest into a single "Other" row, which comes last. The payees
  * are expected to be sorted, the largest amount first.
  */
@@ -100,6 +111,12 @@ export function formatShare(amount: number, total: number): string {
   const format = new Intl.NumberFormat(undefined, { style: 'percent', maximumFractionDigits: 0 });
   const share = total === 0 ? 0 : amount / total;
   return share > 0 && share < 0.005 ? `<${format.format(0.01)}` : format.format(share);
+}
+
+// A day without a time is read as UTC by `new Date()`, which is the day before west of UTC
+function fromDateScalar(date: string): Date {
+  const [year, month, day] = date.split('-').map(Number);
+  return new Date(year, month - 1, day);
 }
 
 /** Prefixes a noun with a count, e.g. "1 payee" or "3 payees". */

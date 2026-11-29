@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { formatMoney } from '@utility';
 import { ColorSwatch, Group, Progress, Stack, Text } from '@mantine/core';
 import { formatShare, PayeeRow, pluralize, rowKey, rowName } from './utility/spendingByPayee';
@@ -18,6 +19,10 @@ interface PayeeSpendingListProps {
   highlightedSlice?: number | null;
   /** Called with the slice of the hovered row, or `null` once no row is hovered. */
   onHoverSlice?: (index: number | null) => void;
+  /** The number of rows from the top whose height is reported to `onMeasure`. */
+  measuredRows?: number;
+  /** Called with the height of the measured rows whenever it may have changed. */
+  onMeasure?: (height: number) => void;
 }
 
 /**
@@ -31,12 +36,31 @@ export function PayeeSpendingList({
   sliceColors,
   highlightedSlice,
   onHoverSlice,
+  measuredRows = 0,
+  onMeasure,
 }: PayeeSpendingListProps) {
+  const listRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list || !onMeasure) {
+      return;
+    }
+    const measure = () => {
+      const last = list.children[measuredRows - 1];
+      onMeasure(last ? last.getBoundingClientRect().bottom - list.getBoundingClientRect().top : 0);
+    };
+    // Any change to the height of the rows changes the height of the list
+    const observer = new ResizeObserver(measure);
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [measuredRows, onMeasure]);
+
   // The bars are relative to the largest payee, so the differences between them stay readable
   const max = Math.max(...rows.map((row) => row.amount), 0);
 
   return (
-    <Stack gap={4} component="ul" m={0} p={0} style={{ listStyle: 'none' }}>
+    <Stack ref={listRef} gap={4} component="ul" m={0} p={0} style={{ listStyle: 'none' }}>
       {rows.map((row, index) => {
         const name = rowName(row);
         const slice = sliceOfRow[index];

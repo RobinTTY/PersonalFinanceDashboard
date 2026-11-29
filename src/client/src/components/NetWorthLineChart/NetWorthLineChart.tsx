@@ -4,7 +4,7 @@ import { LineChart } from 'echarts/charts';
 import { GridComponent, TooltipComponent } from 'echarts/components';
 import * as echarts from 'echarts/core';
 import { SVGRenderer } from 'echarts/renderers';
-import { useComputedColorScheme } from '@mantine/core';
+import { useComputedColorScheme, useMantineTheme } from '@mantine/core';
 import type { NetWorthPoint } from '@/components/NetWorthPanel/utility/netWorthRange';
 
 // Only the used parts of ECharts end up in the bundle
@@ -59,6 +59,7 @@ export function NetWorthLineChart({
   const chartContainerRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<echarts.ECharts | null>(null);
   const colorScheme = useComputedColorScheme('light');
+  const { fontFamily } = useMantineTheme();
 
   useEffect(() => {
     const container = chartContainerRef.current;
@@ -108,6 +109,8 @@ export function NetWorthLineChart({
     });
 
     chart.setOption({
+      // ECharts uses its own font otherwise
+      textStyle: { fontFamily },
       grid: { left: 8, right: 16, top: 16, bottom: 8, containLabel: true },
       tooltip: {
         trigger: 'axis',
@@ -115,7 +118,7 @@ export function NetWorthLineChart({
         borderColor: palette.tooltipBorder,
         borderWidth: 1,
         padding: [8, 12],
-        extraCssText: 'border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);',
+        extraCssText: `border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); font-family: ${fontFamily};`,
         axisPointer: {
           type: 'line',
           lineStyle: { color: palette.accent, width: 1, type: 'dashed', opacity: 0.6 },
@@ -201,7 +204,7 @@ export function NetWorthLineChart({
         },
       ],
     });
-  }, [points, seriesName, currency, colorScheme]);
+  }, [points, seriesName, currency, colorScheme, fontFamily]);
 
   return <div ref={chartContainerRef} style={{ width: '100%', height }} />;
 }

@@ -19,7 +19,8 @@ export const SLICE_PALETTES = {
     ],
     other: '#868e96',
     surface: '#ffffff',
-    inkStrong: '#212529',
+    // Mantine's text and dimmed colors
+    inkStrong: '#000000',
     inkMuted: '#868e96',
   },
   dark: {
@@ -35,8 +36,8 @@ export const SLICE_PALETTES = {
     ],
     other: '#828282',
     surface: '#2e2e2e',
-    inkStrong: '#f1f3f5',
-    inkMuted: '#909296',
+    inkStrong: '#c9c9c9',
+    inkMuted: '#828282',
   },
 } as const;
 

@@ -67,7 +67,8 @@ describe('SpendingByPayeeReport', () => {
       ]),
     ]);
 
-    expect(await screen.findByText(formatMoney(40, 'EUR'))).toBeInTheDocument();
+    expect(await screen.findByText('Total spending')).toBeInTheDocument();
+    expect(screen.getByText(formatMoney(40, 'EUR'))).toBeInTheDocument();
     expect(screen.getByText('REWE')).toBeInTheDocument();
     expect(screen.getByText(formatMoney(30, 'EUR'))).toBeInTheDocument();
     expect(screen.getByText('No payee')).toBeInTheDocument();
