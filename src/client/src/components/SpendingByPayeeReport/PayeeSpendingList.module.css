@@ -35,4 +35,6 @@
 .figures {
   grid-area: figures;
   text-align: right;
+  /* Digits of equal width keep the amounts of the rows aligned */
+  font-variant-numeric: tabular-nums;
 }
