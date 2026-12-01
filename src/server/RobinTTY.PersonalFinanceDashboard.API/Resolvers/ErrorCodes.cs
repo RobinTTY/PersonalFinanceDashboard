@@ -46,6 +46,11 @@ public static class ErrorCodes
     public const string InstitutionNotConnectable = "INSTITUTION_NOT_CONNECTABLE";
 
     /// <summary>
+    /// No authentication request with the given id exists.
+    /// </summary>
+    public const string AuthenticationRequestNotFound = "AUTHENTICATION_REQUEST_NOT_FOUND";
+
+    /// <summary>
     /// The authentication request couldn't be created at the third party.
     /// </summary>
     public const string CreateAuthenticationRequestFailed = "CREATE_AUTHENTICATION_REQUEST_FAILED";

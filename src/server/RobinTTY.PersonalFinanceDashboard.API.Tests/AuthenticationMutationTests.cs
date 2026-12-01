@@ -133,6 +133,6 @@ public class AuthenticationMutationTests(ApiFactory factory) : IClassFixture<Api
                                                  }
                                                  """, new { id = Guid.NewGuid() });
 
-        Assert.Equal("DELETE_AUTHENTICATION_REQUEST_FAILED", response.ErrorCode());
+        Assert.Equal("AUTHENTICATION_REQUEST_NOT_FOUND", response.ErrorCode());
     }
 }

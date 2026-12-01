@@ -55,11 +55,17 @@ public class AuthenticationMutationResolvers
     public async Task<DeleteResponse> DeleteAuthenticationRequest(AuthenticationRequestRepository repository,
         Guid authenticationId, CancellationToken cancellationToken)
     {
-        var error = await repository.DeleteAuthenticationRequest(authenticationId, cancellationToken);
-        if (error is null)
-            return new DeleteResponse { DeletedId = authenticationId };
+        var deleteResult = await repository.DeleteAuthenticationRequest(authenticationId, cancellationToken);
+        return deleteResult switch
+        {
+            DeleteAuthenticationRequestResult.Deleted => new DeleteResponse { DeletedId = authenticationId },
+            DeleteAuthenticationRequestResult.NotFound => throw MutationErrors.NotFound<AuthenticationRequest>(
+                authenticationId, ErrorCodes.AuthenticationRequestNotFound),
+            DeleteAuthenticationRequestResult.ProviderFailed failed => throw MutationErrors.ThirdPartyRequestFailed(
+                failed.Error, ErrorCodes.DeleteAuthenticationRequestFailed),
 
-        throw MutationErrors.ThirdPartyRequestFailed(error, ErrorCodes.DeleteAuthenticationRequestFailed);
+            var result => throw new UnreachableException($"Unhandled result {result}.")
+        };
     }
 
     /// <summary>

@@ -1,3 +1,4 @@
+using System.Net;
 using Microsoft.EntityFrameworkCore;
 using RobinTTY.PersonalFinanceDashboard.Core.Models;
 using RobinTTY.PersonalFinanceDashboard.Infrastructure.Repositories;
@@ -107,9 +108,25 @@ public sealed class AuthenticationRequestRepositoryTests : IDisposable
 
         await using (var dbContext = _env.CreateDbContext())
         {
-            var error = await _env.CreateAuthenticationRequestRepository(dbContext)
+            var result = await _env.CreateAuthenticationRequestRepository(dbContext)
                 .DeleteAuthenticationRequest(requestId);
-            Assert.Null(error);
+            Assert.IsType<DeleteAuthenticationRequestResult.Deleted>(result);
+        }
+
+        Assert.Empty(await GetRequests());
+    }
+
+    [Fact]
+    public async Task DeleteAuthenticationRequest_RemovesItWhenGoCardlessNoLongerHasIt()
+    {
+        // No response is configured, so GoCardless answers with a 404
+        var requestId = await SeedRequest();
+
+        await using (var dbContext = _env.CreateDbContext())
+        {
+            var result = await _env.CreateAuthenticationRequestRepository(dbContext)
+                .DeleteAuthenticationRequest(requestId);
+            Assert.IsType<DeleteAuthenticationRequestResult.Deleted>(result);
         }
 
         Assert.Empty(await GetRequests());
@@ -118,14 +135,14 @@ public sealed class AuthenticationRequestRepositoryTests : IDisposable
     [Fact]
     public async Task DeleteAuthenticationRequest_KeepsItWhenGoCardlessFails()
     {
-        // No response is configured, so the request fails
         var requestId = await SeedRequest();
+        _env.GoCardless.RespondError(RequisitionPath(RequestId), HttpStatusCode.InternalServerError);
 
         await using (var dbContext = _env.CreateDbContext())
         {
-            var error = await _env.CreateAuthenticationRequestRepository(dbContext)
+            var result = await _env.CreateAuthenticationRequestRepository(dbContext)
                 .DeleteAuthenticationRequest(requestId);
-            Assert.NotNull(error);
+            Assert.IsType<DeleteAuthenticationRequestResult.ProviderFailed>(result);
         }
 
         Assert.Single(await GetRequests());
@@ -136,10 +153,10 @@ public sealed class AuthenticationRequestRepositoryTests : IDisposable
     {
         await using var dbContext = _env.CreateDbContext();
 
-        var error = await _env.CreateAuthenticationRequestRepository(dbContext)
+        var result = await _env.CreateAuthenticationRequestRepository(dbContext)
             .DeleteAuthenticationRequest(Guid.NewGuid());
 
-        Assert.NotNull(error);
+        Assert.IsType<DeleteAuthenticationRequestResult.NotFound>(result);
         Assert.Equal(0, _env.GoCardless.TotalRequestCount);
     }
 

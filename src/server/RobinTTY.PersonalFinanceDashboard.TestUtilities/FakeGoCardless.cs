@@ -34,6 +34,15 @@ public sealed class FakeGoCardless : HttpMessageHandler
     public void Respond(string path, string json) => _responses[path] = new FakeResponse(HttpStatusCode.OK, json);
 
     /// <summary>
+    /// Answers requests whose path ends with <paramref name="path"/> with an error.
+    /// </summary>
+    /// <param name="path">The path to answer.</param>
+    /// <param name="statusCode">The status code of the error.</param>
+    public void RespondError(string path, HttpStatusCode statusCode) =>
+        _responses[path] = new FakeResponse(statusCode,
+            $$"""{"summary":"Request failed","detail":"Fake error","status_code":{{(int)statusCode}}}""");
+
+    /// <summary>
     /// Answers requests whose path ends with <paramref name="path"/> with a 429, as if the rate limit of the
     /// accounts endpoint was exceeded.
     /// </summary>

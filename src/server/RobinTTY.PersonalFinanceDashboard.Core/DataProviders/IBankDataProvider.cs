@@ -55,7 +55,8 @@ public interface IBankDataProvider
         Uri redirectUri, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Deletes an authentication request, revoking the access to its accounts.
+    /// Deletes an authentication request, revoking the access to its accounts. A request that doesn't exist at
+    /// the provider (anymore) counts as deleted.
     /// </summary>
     /// <param name="authenticationRequestId">The provider's id of the authentication request.</param>
     /// <param name="cancellationToken">A token to signal cancellation.</param>

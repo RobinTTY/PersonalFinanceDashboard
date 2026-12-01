@@ -81,27 +81,21 @@ public class AuthenticationRequestRepository
     /// </summary>
     /// <param name="id">The id of the <see cref="AuthenticationRequest"/> to delete.</param>
     /// <param name="cancellationToken">A token to signal cancellation.</param>
-    /// <returns>The error if the deletion failed, otherwise <see langword="null"/>.</returns>
-    public async Task<ThirdPartyError?> DeleteAuthenticationRequest(Guid id,
+    /// <returns>Whether the authentication request was deleted, or why not.</returns>
+    public async Task<DeleteAuthenticationRequestResult> DeleteAuthenticationRequest(Guid id,
         CancellationToken cancellationToken = default)
     {
         var authRequest =
             await _dbContext.AuthenticationRequests.SingleOrDefaultAsync(authRequest => authRequest.Id == id,
                 cancellationToken);
-
         if (authRequest is null)
-        {
-            _logger.LogError(
-                "Deletion of authentication request failed. Authentication request with id {Id} does not exist.", id);
-
-            return new ThirdPartyError("Authentication request not found.",
-                $"Authentication request with id {id} does not exist.");
-        }
+            return new DeleteAuthenticationRequestResult.NotFound();
 
         if (!_providers.TryGet(authRequest.Source, out var provider))
         {
-            return new ThirdPartyError("Failed to delete authentication request.",
-                $"No data provider is registered for {authRequest.Source}.");
+            return new DeleteAuthenticationRequestResult.ProviderFailed(new ThirdPartyError(
+                "Failed to delete authentication request.",
+                $"No data provider is registered for {authRequest.Source}."));
         }
 
         var error = await provider.DeleteAuthenticationRequest(authRequest.ExternalId!, cancellationToken);
@@ -111,14 +105,15 @@ public class AuthenticationRequestRepository
             await _dbContext.SaveChangesAsync(cancellationToken);
             _logger.LogInformation("Successfully deleted authentication request with id {Id}", id);
 
-            return null;
+            return new DeleteAuthenticationRequestResult.Deleted();
         }
 
         _logger.LogError(
             "Deletion of authentication request failed. The data provider returned the following error: " +
             "\"{Error}\" error details: \"{ErrorDetails}\"", error.Summary, error.Detail);
 
-        return new ThirdPartyError("Failed to delete authentication request.",
-            $"The data provider returned the following error: {error.Message}");
+        return new DeleteAuthenticationRequestResult.ProviderFailed(new ThirdPartyError(
+            "Failed to delete authentication request.",
+            $"The data provider returned the following error: {error.Message}"));
     }
 }

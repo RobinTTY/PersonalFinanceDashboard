@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.Logging;
+﻿using System.Net;
+using Microsoft.Extensions.Logging;
 using RobinTTY.NordigenApiClient;
 using RobinTTY.NordigenApiClient.Models.Errors;
 using RobinTTY.NordigenApiClient.Models.Responses;
@@ -107,7 +108,9 @@ public class GoCardlessBankDataProvider(NordigenClient client, ILogger<GoCardles
             return InvalidId(authenticationRequestId);
 
         var response = await client.RequisitionsEndpoint.DeleteRequisition(requisitionId, cancellationToken);
-        return response.IsSuccess ? null : response.ToThirdPartyError();
+        return response.IsSuccess || response.StatusCode == HttpStatusCode.NotFound
+            ? null
+            : response.ToThirdPartyError();
     }
 
     /// <inheritdoc />
