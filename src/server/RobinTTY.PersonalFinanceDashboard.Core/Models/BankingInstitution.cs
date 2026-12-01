@@ -28,6 +28,12 @@ public class BankingInstitution : SourcedEntity
     public List<string> Countries { get; set; } = [];
 
     /// <summary>
+    /// Whether the data source no longer lists the institution. Discontinued institutions are kept while accounts
+    /// or connections use them, but new connections to them can't be made.
+    /// </summary>
+    public bool Discontinued { get; set; }
+
+    /// <summary>
     /// Creates a new instance of <see cref="BankingInstitution"/>.
     /// </summary>
     public BankingInstitution()

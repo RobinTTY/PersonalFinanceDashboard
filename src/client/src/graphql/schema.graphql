@@ -69,6 +69,7 @@ type BankingInstitution {
   name: String!
   logoUri: URL!
   countries: [String!]!
+  discontinued: Boolean!
   source: DataSource!
   externalId: String
   id: UUID
@@ -447,6 +448,7 @@ input BankingInstitutionFilterInput {
   name: StringOperationFilterInput
   logoUri: UrlOperationFilterInput
   countries: ListStringOperationFilterInput
+  discontinued: BooleanOperationFilterInput
   source: DataSourceOperationFilterInput
   externalId: StringOperationFilterInput
   id: UuidOperationFilterInput

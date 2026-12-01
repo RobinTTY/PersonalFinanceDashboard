@@ -47,6 +47,19 @@ public class BankingInstitutionQueryTests(ApiFactory factory) : IClassFixture<Ap
     }
 
     [Fact]
+    public async Task BankingInstitutions_ExcludeDiscontinuedOnes()
+    {
+        var discontinued = Institution("AT");
+        discontinued.Discontinued = true;
+        await factory.Seed(discontinued);
+
+        var response = await _client.PostGraphQl(
+            """query { bankingInstitutions(countryCode: "AT", first: 50) { nodes { id } } }""");
+
+        Assert.Empty(response.Data("bankingInstitutions", "nodes").EnumerateArray());
+    }
+
+    [Fact]
     public async Task BankingInstitutions_ArePaged()
     {
         await factory.Seed(Institution("DE"));

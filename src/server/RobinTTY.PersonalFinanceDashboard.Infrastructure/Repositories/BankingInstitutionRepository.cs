@@ -46,14 +46,14 @@ public class BankingInstitutionRepository
             cancellationToken);
 
     /// <summary>
-    /// Gets all <see cref="BankingInstitution"/>s.
+    /// Gets all <see cref="BankingInstitution"/>s, except discontinued ones.
     /// </summary>
     /// <returns>A list of <see cref="BankingInstitution"/>s.</returns>
     public IQueryable<BankingInstitution> GetBankingInstitutions(string? countryCode)
     {
-        var query = countryCode == null
-            ? _dbContext.BankingInstitutions
-            : _dbContext.BankingInstitutions.Where(institution => institution.Countries.Contains(countryCode));
+        var query = _dbContext.BankingInstitutions.Where(institution => !institution.Discontinued);
+        if (countryCode != null)
+            query = query.Where(institution => institution.Countries.Contains(countryCode));
 
         return query.OrderBy(institution => institution.Name).ThenBy(institution => institution.Id);
     }

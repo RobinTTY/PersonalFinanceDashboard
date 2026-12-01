@@ -13,6 +13,7 @@ export const AuthRequestWithAccounts = graphql(`
       name
       bic
       logoUri
+      discontinued
     }
     associatedAccounts {
       id
@@ -30,6 +31,7 @@ export const AuthRequestWithAccounts = graphql(`
         name
         bic
         logoUri
+        discontinued
       }
       syncStatus {
         ...SyncStatusFields

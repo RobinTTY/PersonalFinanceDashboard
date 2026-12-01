@@ -48,6 +48,7 @@ export const authenticationRequestsData: AuthenticationRequest[] = [
       name: 'Sandbox Finance',
       bic: 'GENODES1RGF',
       logoUri: 'https://cdn-logos.gocardless.com/ais/SANDBOXFINANCE_SFIN0000.png',
+      discontinued: false,
     },
     associatedAccounts: [
       {
@@ -68,6 +69,7 @@ export const authenticationRequestsData: AuthenticationRequest[] = [
           name: 'Sandbox Finance',
           bic: 'GENODES1RGF',
           logoUri: 'https://cdn-logos.gocardless.com/ais/SANDBOXFINANCE_SFIN0000.png',
+          discontinued: false,
         },
         syncStatus: upToDate,
       },
@@ -89,6 +91,7 @@ export const authenticationRequestsData: AuthenticationRequest[] = [
           name: 'Sandbox Finance',
           bic: 'GENODES1RGF',
           logoUri: 'https://cdn-logos.gocardless.com/ais/SANDBOXFINANCE_SFIN0000.png',
+          discontinued: false,
         },
         syncStatus: upToDate,
       },
@@ -109,6 +112,7 @@ export const authenticationRequestsData: AuthenticationRequest[] = [
       name: 'C24',
       bic: 'DEFFDEFF',
       logoUri: 'https://cdn-logos.gocardless.com/ais/C24_DEFFDEFF.png',
+      discontinued: false,
     },
     associatedAccounts: [
       {
@@ -129,6 +133,7 @@ export const authenticationRequestsData: AuthenticationRequest[] = [
           name: 'C24',
           bic: 'DEFFDEFF',
           logoUri: 'https://cdn-logos.gocardless.com/ais/C24_DEFFDEFF.png',
+          discontinued: false,
         },
         syncStatus: upToDate,
       },
@@ -150,6 +155,7 @@ export const authenticationRequestsData: AuthenticationRequest[] = [
           name: 'C24',
           bic: 'DEFFDEFF',
           logoUri: 'https://cdn-logos.gocardless.com/ais/C24_DEFFDEFF.png',
+          discontinued: false,
         },
         syncStatus: upToDate,
       },
@@ -171,6 +177,7 @@ export const authenticationRequestsData: AuthenticationRequest[] = [
           name: 'C24',
           bic: 'DEFFDEFF',
           logoUri: 'https://cdn-logos.gocardless.com/ais/C24_DEFFDEFF.png',
+          discontinued: false,
         },
         syncStatus: upToDate,
       },
@@ -191,6 +198,7 @@ export const authenticationRequestsData: AuthenticationRequest[] = [
       name: 'Santander',
       bic: 'SCFBDE33XXX',
       logoUri: 'https://cdn-logos.gocardless.com/ais/SANTANDER_PL_CORP_WBKPPLPP.png',
+      discontinued: false,
     },
     associatedAccounts: [
       {
@@ -211,6 +219,7 @@ export const authenticationRequestsData: AuthenticationRequest[] = [
           name: 'Santander',
           bic: 'SCFBDE33XXX',
           logoUri: 'https://cdn-logos.gocardless.com/ais/SANTANDER_PL_CORP_WBKPPLPP.png',
+          discontinued: false,
         },
         syncStatus: retrying,
       },

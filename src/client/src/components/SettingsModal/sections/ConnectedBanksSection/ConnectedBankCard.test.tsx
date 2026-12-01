@@ -26,6 +26,7 @@ function createBank(
       name: 'Test Bank',
       bic: 'TESTDEFFXXX',
       logoUri: null,
+      discontinued: false,
     },
     associatedAccounts: [
       {
@@ -46,6 +47,7 @@ function createBank(
           name: 'Test Bank',
           bic: 'TESTDEFFXXX',
           logoUri: null,
+          discontinued: false,
         },
         syncStatus: {
           __typename: 'SyncStatus',
@@ -123,6 +125,14 @@ describe('ConnectedBankCard', () => {
     renderCard(withSyncState(createBank(), SyncState.NeedsReauthentication), onReconnect);
     await userEvent.click(screen.getByRole('button', { name: 'Reconnect' }));
     expect(onReconnect).toHaveBeenCalledWith({ id: 'institution-1', name: 'Test Bank' });
+  });
+
+  it('offers no reconnect to a discontinued bank', () => {
+    const bank = createBank();
+    bank.institution = { ...bank.institution!, discontinued: true };
+    renderCard(withSyncState(bank, SyncState.NeedsReauthentication));
+    expect(screen.queryByRole('button', { name: 'Reconnect' })).not.toBeInTheDocument();
+    expect(screen.getByText(/can't be reconnected/)).toBeInTheDocument();
   });
 
   it('offers no reconnect while the accounts are synced', () => {

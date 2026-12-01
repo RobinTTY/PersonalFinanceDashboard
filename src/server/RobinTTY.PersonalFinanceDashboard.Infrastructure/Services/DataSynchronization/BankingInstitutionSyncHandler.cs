@@ -73,8 +73,9 @@ public class BankingInstitutionSyncHandler(
     }
 
     /// <summary>
-    /// Uses the provided banking institutions to update the database. Upserts existing entries and removes any existing entities that are
-    /// not contained in the provided data.
+    /// Uses the provided banking institutions to update the database. Upserts existing entries, and removes the
+    /// existing ones that aren't contained in the provided data, or marks them as discontinued while accounts or
+    /// connections still use them.
     /// </summary>
     /// <param name="source">The data source the institutions were retrieved from.</param>
     /// <param name="bankingInstitutions">A list of banking institutions to be saved in the database.</param>
@@ -98,11 +99,35 @@ public class BankingInstitutionSyncHandler(
             .ToDictionary(bi => bi.ExternalId!);
         var dbInstitutionsDict = allInstitutionsInDb.ToDictionary(bi => bi.ExternalId!);
 
-        var institutionsToDelete = allInstitutionsInDb
+        var removedInstitutions = allInstitutionsInDb
             .Where(db => !incomingInstitutionsDict.ContainsKey(db.ExternalId!)).ToList();
-        dbContext.BankingInstitutions.RemoveRange(institutionsToDelete);
+        await DeleteOrDiscontinueBankingInstitutions(removedInstitutions, cancellationToken);
 
         AddOrUpdateBankingInstitutions(bankingInstitutions, dbInstitutionsDict);
+    }
+
+    private async Task DeleteOrDiscontinueBankingInstitutions(List<BankingInstitution> removedInstitutions,
+        CancellationToken cancellationToken)
+    {
+        if (removedInstitutions.Count == 0)
+            return;
+
+        var removedIds = removedInstitutions.Select(institution => institution.Id).ToList();
+        var referencedIds = await dbContext.BankAccounts
+            .Where(account => removedIds.Contains(account.AssociatedInstitution!.Id))
+            .Select(account => account.AssociatedInstitution!.Id)
+            .Union(dbContext.AuthenticationRequests
+                .Where(request => removedIds.Contains(request.Institution!.Id))
+                .Select(request => request.Institution!.Id))
+            .ToListAsync(cancellationToken);
+
+        foreach (var institution in removedInstitutions)
+        {
+            if (referencedIds.Contains(institution.Id))
+                institution.Discontinued = true;
+            else
+                dbContext.BankingInstitutions.Remove(institution);
+        }
     }
 
     private void AddOrUpdateBankingInstitutions(IReadOnlyList<BankingInstitution> bankingInstitutions,
@@ -116,6 +141,7 @@ public class BankingInstitutionSyncHandler(
                 existing.Name = incoming.Name;
                 existing.LogoUri = incoming.LogoUri;
                 existing.Countries = incoming.Countries;
+                existing.Discontinued = false;
             }
             else
             {

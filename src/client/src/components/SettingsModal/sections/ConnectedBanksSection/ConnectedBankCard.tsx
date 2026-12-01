@@ -190,11 +190,16 @@ export function ConnectedBankCard({
               Connected on {formatDate(bank.createdAt)}
             </Text>
             <AccessExpiry bank={bank} />
+            {institution?.discontinued && (
+              <Text size="xs" c={needsReconnect ? 'orange' : 'dimmed'}>
+                No longer offered by the bank data provider, can&apos;t be reconnected
+              </Text>
+            )}
           </Stack>
         </Group>
 
         <Group gap="xs" wrap="nowrap" flex="0 0 auto">
-          {needsReconnect && institution?.id != null && (
+          {needsReconnect && institution?.id != null && !institution.discontinued && (
             <Button
               size="compact-xs"
               variant="light"

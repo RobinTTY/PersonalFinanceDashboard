@@ -110,6 +110,21 @@ public class AuthenticationMutationTests(ApiFactory factory) : IClassFixture<Api
     }
 
     [Fact]
+    public async Task CreateAuthenticationRequest_DiscontinuedInstitutionIsNotConnectable()
+    {
+        var discontinued = TestData.Institution("SANDBOX_DISCONTINUED");
+        discontinued.Discontinued = true;
+        var institution = await factory.Seed(discontinued);
+        var requestsBefore = factory.GoCardless.TotalRequestCount;
+
+        var response = await _client.PostGraphQl(CreateMutation,
+            new { institutionId = institution.Id, redirectUri = "https://localhost/" });
+
+        Assert.Equal("INSTITUTION_NOT_CONNECTABLE", response.ErrorCode());
+        Assert.Equal(requestsBefore, factory.GoCardless.TotalRequestCount);
+    }
+
+    [Fact]
     public async Task DeleteAuthenticationRequest_UnknownIdReturnsAnError()
     {
         var response = await _client.PostGraphQl("""

@@ -54,8 +54,8 @@ public class AuthenticationRequestRepository
     public async Task<CreateAuthenticationRequestResult> AddAuthenticationRequest(BankingInstitution institution,
         Uri redirectUri, CancellationToken cancellationToken = default)
     {
-        // Institutions without a provider (e.g. manually created ones) can't be connected
-        if (!_providers.TryGet(institution.Source, out var provider))
+        // Discontinued institutions and those without a provider (e.g. manually created ones) can't be connected
+        if (institution.Discontinued || !_providers.TryGet(institution.Source, out var provider))
             return new CreateAuthenticationRequestResult.NotConnectable();
 
         var request = await provider.CreateAuthenticationRequest(institution.ExternalId!, redirectUri,

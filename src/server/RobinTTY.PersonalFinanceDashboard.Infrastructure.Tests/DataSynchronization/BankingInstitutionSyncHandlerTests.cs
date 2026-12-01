@@ -47,7 +47,7 @@ public sealed class BankingInstitutionSyncHandlerTests : IDisposable
     }
 
     [Fact]
-    public async Task RemovedInstitution_IsUnlinkedFromItsAccounts()
+    public async Task RemovedInstitutionOfAnAccount_IsKeptAsDiscontinued()
     {
         var account = TestData.Account(Guid.NewGuid());
         account.AssociatedInstitution = TestData.Institution("BANK_OLD");
@@ -58,8 +58,36 @@ public sealed class BankingInstitutionSyncHandlerTests : IDisposable
 
         await using var dbContext = _env.CreateDbContext();
         var storedAccount = await dbContext.BankAccounts.Include(a => a.AssociatedInstitution).SingleAsync();
-        Assert.Null(storedAccount.AssociatedInstitution);
-        Assert.DoesNotContain(await GetInstitutions(), institution => institution.ExternalId == "BANK_OLD");
+        Assert.Equal("BANK_OLD", storedAccount.AssociatedInstitution?.ExternalId);
+        Assert.True(storedAccount.AssociatedInstitution?.Discontinued);
+        Assert.False((await GetInstitutions()).Single(i => i.ExternalId == "BANK_A").Discontinued);
+    }
+
+    [Fact]
+    public async Task RemovedInstitutionOfAConnection_IsKeptAsDiscontinued()
+    {
+        var request = TestData.Request(Guid.NewGuid(), _env.UtcNow);
+        request.Institution = TestData.Institution("BANK_OLD");
+        await _env.Seed(TestData.Institution("BANK_A"), request);
+        _env.GoCardless.Respond(InstitutionsPath, Institutions(("BANK_A", "Bank A")));
+
+        await _env.SyncBankingInstitutions();
+
+        Assert.True((await GetInstitutions()).Single(i => i.ExternalId == "BANK_OLD").Discontinued);
+    }
+
+    [Fact]
+    public async Task DiscontinuedInstitution_IsRestoredOnceListedAgain()
+    {
+        var account = TestData.Account(Guid.NewGuid());
+        account.AssociatedInstitution = TestData.Institution("BANK_OLD");
+        account.AssociatedInstitution.Discontinued = true;
+        await _env.Seed(account);
+        _env.GoCardless.Respond(InstitutionsPath, Institutions(("BANK_OLD", "Bank Old")));
+
+        await _env.SyncBankingInstitutions();
+
+        Assert.False(Assert.Single(await GetInstitutions()).Discontinued);
     }
 
     [Fact]

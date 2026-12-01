@@ -12,6 +12,7 @@ import {
   SegmentedControl,
   Stack,
   Text,
+  Title,
   useComputedColorScheme,
   useMantineTheme,
 } from '@mantine/core';
@@ -98,11 +99,11 @@ export function SpendingByPayeeReport({ defaultPeriod = 'thisYear' }: SpendingBy
 
   return (
     <Stack gap="lg">
-      <Group justify="space-between" align="flex-start">
-        <Stack gap={6}>
-          <Text size="sm" fw={600} tt="uppercase" c="dimmed" style={{ letterSpacing: '0.05em' }}>
+      <Group justify="space-between" align="center">
+        <Stack gap={2}>
+          <Title order={2} fz="lg" fw={600} lh={1.3}>
             Spending by payee
-          </Text>
+          </Title>
           <Text size="sm" c="dimmed">
             {formatPeriod({ from, to })}
           </Text>
