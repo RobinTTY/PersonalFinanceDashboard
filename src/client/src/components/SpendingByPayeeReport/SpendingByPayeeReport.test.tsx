@@ -154,10 +154,39 @@ describe('SpendingByPayeeReport', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'REWE' }));
 
-    const drawer = await screen.findByRole('dialog');
+    const drawer = await screen.findByRole('dialog', { name: 'REWE' });
     expect(await within(drawer).findByText('Groceries')).toBeInTheDocument();
     expect(await within(drawer).findByText('Bread')).toBeInTheDocument();
     expect(within(drawer).getAllByText('Checking')).toHaveLength(2);
+    // The total sums the amounts of all pages
+    const total = within(drawer).getByRole('row', { name: /Total/ });
+    expect(within(total).getByText(formatMoney(30, 'EUR'))).toBeInTheDocument();
+  });
+
+  it('says when a picked payee has no transactions left', async () => {
+    renderReport([
+      spendingResponse([series('EUR', [['REWE', 30]])]),
+      {
+        request: {
+          query: GetPayeeTransactions,
+          variables: {
+            ...periodDays('thisYear', new Date()),
+            currency: 'EUR',
+            payee: 'REWE',
+            first: 50,
+          },
+        },
+        result: { data: transactionsPage([], null) },
+      },
+    ]);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'REWE' }));
+
+    const drawer = await screen.findByRole('dialog');
+    expect(await within(drawer).findByText('No transactions')).toBeInTheDocument();
+    expect(within(drawer).queryByRole('table')).not.toBeInTheDocument();
+    // The count of the report would contradict the empty list
+    expect(within(drawer).queryByText(/\d+ transactions? ·/)).not.toBeInTheDocument();
   });
 
   it('shows the folded payees when "Other payees" is picked', async () => {
