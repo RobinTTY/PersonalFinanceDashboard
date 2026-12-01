@@ -1,10 +1,12 @@
 import { MockLink } from '@apollo/client/testing';
 import { MockedProvider } from '@apollo/client/testing/react';
+import { GetPayeeTransactions } from '@graphql-queries/GetPayeeTransactions';
 import { GetSpendingByPayee } from '@graphql-queries/GetSpendingByPayee';
-import type { GetSpendingByPayeeQuery } from '@graphql-types/graphql';
-import { render, screen } from '@testing-library/react';
+import type { GetPayeeTransactionsQuery, GetSpendingByPayeeQuery } from '@graphql-types/graphql';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { formatMoney } from '@utility';
+import * as echarts from 'echarts/core';
 import { MantineProvider } from '@mantine/core';
 import { createCache } from '@/graphql/cache';
 import type { Wire } from '@/mocks/wire';
@@ -46,6 +48,32 @@ function spendingResponse(spendingByPayee: Spending): MockLink.MockedResponse {
   };
 }
 
+/** A page of `GetPayeeTransactions`, followed by another one if there is an `endCursor`. */
+function transactionsPage(
+  transactions: [id: string, description: string][],
+  endCursor: string | null
+): Wire<GetPayeeTransactionsQuery> {
+  return {
+    payeeTransactions: {
+      __typename: 'PayeeTransactionsConnection',
+      pageInfo: { __typename: 'PageInfo', hasNextPage: endCursor != null, endCursor },
+      edges: transactions.map(([id, description]) => ({
+        __typename: 'PayeeTransactionsEdge',
+        node: {
+          __typename: 'Transaction',
+          id,
+          valueDate: '2026-03-02T00:00:00.000Z',
+          bookingDate: '2026-03-02T00:00:00.000Z',
+          amount: -15,
+          currency: 'EUR',
+          description,
+          bankAccount: { __typename: 'BankAccount', id: 'account-1', name: 'Checking' },
+        },
+      })),
+    },
+  };
+}
+
 function renderReport(mocks: MockLink.MockedResponse[]) {
   return render(
     <MockedProvider mocks={mocks} cache={createCache()}>
@@ -57,6 +85,8 @@ function renderReport(mocks: MockLink.MockedResponse[]) {
 }
 
 describe('SpendingByPayeeReport', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
   it('shows the spending of each payee', async () => {
     renderReport([
       spendingResponse([
@@ -88,6 +118,79 @@ describe('SpendingByPayeeReport', () => {
 
     expect(screen.getByText('Payee 12')).toBeInTheDocument();
     expect(screen.queryByText('Other payees')).not.toBeInTheDocument();
+  });
+
+  it('shows the transactions of a picked payee, page by page', async () => {
+    // The end of the list is always in view, so every page loads
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(private callback: IntersectionObserverCallback) {}
+        observe(target: Element) {
+          this.callback(
+            [{ isIntersecting: true, target } as IntersectionObserverEntry],
+            this as unknown as IntersectionObserver
+          );
+        }
+        unobserve() {}
+        disconnect() {}
+      }
+    );
+    const variables = { ...periodDays('thisYear', new Date()), currency: 'EUR', payee: 'REWE' };
+    renderReport([
+      spendingResponse([series('EUR', [['REWE', 30]])]),
+      {
+        request: { query: GetPayeeTransactions, variables: { ...variables, first: 50 } },
+        result: { data: transactionsPage([['transaction-1', 'Groceries']], 'cursor-1') },
+      },
+      {
+        request: {
+          query: GetPayeeTransactions,
+          variables: { ...variables, first: 50, after: 'cursor-1' },
+        },
+        result: { data: transactionsPage([['transaction-2', 'Bread']], null) },
+      },
+    ]);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'REWE' }));
+
+    const drawer = await screen.findByRole('dialog');
+    expect(await within(drawer).findByText('Groceries')).toBeInTheDocument();
+    expect(await within(drawer).findByText('Bread')).toBeInTheDocument();
+    expect(within(drawer).getAllByText('Checking')).toHaveLength(2);
+  });
+
+  it('shows the folded payees when "Other payees" is picked', async () => {
+    const payees = Array.from({ length: 12 }, (_, index): [string, number] => [
+      `Payee ${index + 1}`,
+      100 - index,
+    ]);
+    renderReport([spendingResponse([series('EUR', payees)])]);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Other payees' }));
+
+    expect(screen.getByText('Payee 12')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('keeps emphasizing a slice while moving between its rows', async () => {
+    const payees = Array.from({ length: 12 }, (_, index): [string, number] => [
+      `Payee ${index + 1}`,
+      100 - index,
+    ]);
+    renderReport([spendingResponse([series('EUR', payees)])]);
+    await userEvent.click(await screen.findByRole('button', { name: 'Show all 12 payees' }));
+    const chart = vi.mocked(echarts.init).mock.results.at(-1)?.value;
+    chart.dispatchAction.mockClear();
+
+    // Payees 8 to 12 are folded into the last slice, "Other payees"
+    await userEvent.hover(screen.getByRole('button', { name: 'Payee 8' }));
+    await userEvent.hover(screen.getByRole('button', { name: 'Payee 9' }));
+
+    expect(chart.dispatchAction.mock.calls).toEqual([
+      [{ type: 'downplay', seriesIndex: 0 }],
+      [{ type: 'highlight', seriesIndex: 0, dataIndex: 7 }],
+    ]);
   });
 
   it('shows one currency at a time', async () => {

@@ -1,7 +1,8 @@
 .row {
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) 7.5rem;
-  grid-template-areas: 'name bar figures';
+  grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) 7.5rem auto;
+  grid-template-areas: 'name bar figures chevron';
   column-gap: var(--mantine-spacing-lg);
   row-gap: 6px;
   align-items: center;
@@ -10,22 +11,45 @@
   border-radius: var(--mantine-radius-md);
   transition: background-color 150ms ease;
 
+  &:hover,
+  &:has(:focus-visible),
   &[data-highlighted='true'] {
     background-color: light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-5));
   }
 
+  /* The focus of the row's button is shown around the whole row, which the button covers */
+  &:has(:focus-visible) {
+    outline: 2px solid var(--mantine-primary-color-filled);
+  }
+
   /* The bar drops under the name where the list is narrow */
   @media (max-width: $mantine-breakpoint-sm) {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto auto;
     grid-template-areas:
-      'name figures'
-      'bar bar';
+      'name figures chevron'
+      'bar bar chevron';
   }
 }
 
 .name {
   grid-area: name;
   min-width: 0;
+}
+
+.select {
+  display: block;
+  max-width: 100%;
+  text-align: left;
+
+  &::after {
+    position: absolute;
+    inset: 0;
+    content: '';
+  }
+
+  &:focus-visible {
+    outline: none;
+  }
 }
 
 .bar {
@@ -37,4 +61,15 @@
   text-align: right;
   /* Digits of equal width keep the amounts of the rows aligned */
   font-variant-numeric: tabular-nums;
+}
+
+.chevron {
+  grid-area: chevron;
+  color: var(--mantine-color-dimmed);
+  transition: color 150ms ease;
+
+  .row:hover &,
+  .row:has(:focus-visible) & {
+    color: var(--mantine-color-text);
+  }
 }

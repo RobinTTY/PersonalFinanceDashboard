@@ -14,6 +14,8 @@ import type {
   GetBankAccountsQueryVariables,
   GetBankingInstitutionsQuery,
   GetNetWorthHistoryQuery,
+  GetPayeeTransactionsQuery,
+  GetPayeeTransactionsQueryVariables,
   GetSpendingByPayeeQuery,
   GetSpendingByPayeeQueryVariables,
   GetTransactionsByAccountIdQuery,
@@ -27,7 +29,7 @@ import { bankAccountDetailsById } from './data/bankAccount';
 import { bankAccountsData } from './data/bankAccounts';
 import { dashboardData } from './data/dashboard';
 import { bankingInstitutionsData } from './data/institutions';
-import { spendingData } from './data/spending';
+import { payeeTransactionsData, spendingData } from './data/spending';
 import { transactionsFirstPage } from './data/transactions';
 import type { Wire } from './wire';
 
@@ -47,6 +49,11 @@ export const handlers = [
   graphql.query<Wire<GetSpendingByPayeeQuery>, GetSpendingByPayeeQueryVariables>(
     'GetSpendingByPayee',
     () => HttpResponse.json({ data: spendingData })
+  ),
+
+  graphql.query<Wire<GetPayeeTransactionsQuery>, GetPayeeTransactionsQueryVariables>(
+    'GetPayeeTransactions',
+    ({ variables }) => HttpResponse.json({ data: payeeTransactionsData(variables) })
   ),
 
   graphql.query<GetBankAccountsQuery, GetBankAccountsQueryVariables>('GetBankAccounts', () =>

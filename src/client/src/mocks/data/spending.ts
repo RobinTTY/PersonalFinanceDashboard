@@ -1,4 +1,8 @@
-import type { GetSpendingByPayeeQuery } from '@graphql-types/graphql';
+import type {
+  GetPayeeTransactionsQuery,
+  GetPayeeTransactionsQueryVariables,
+  GetSpendingByPayeeQuery,
+} from '@graphql-types/graphql';
 import type { Wire } from '../wire';
 
 const payees: [string | null, number, number][] = [
@@ -37,3 +41,70 @@ export const spendingData = {
     },
   ],
 } satisfies Wire<GetSpendingByPayeeQuery>;
+
+const accounts = [
+  {
+    __typename: 'BankAccount' as const,
+    id: '56ea92c0-c578-41fd-ba27-836dfc90ae06',
+    name: 'C24 Gemeinschaftskonto',
+  },
+  {
+    __typename: 'BankAccount' as const,
+    id: '588946a8-da08-471b-b944-4890a2ce6281',
+    name: 'C24 PocketZINS Smart',
+  },
+];
+
+/**
+ * The `GetPayeeTransactions` response: the payee's amount split into its number of transactions, spread evenly
+ * over the period. The cursors are the transactions' positions.
+ */
+export function payeeTransactionsData({
+  from,
+  to,
+  payee,
+  first,
+  after,
+}: GetPayeeTransactionsQueryVariables): Wire<GetPayeeTransactionsQuery> {
+  const [, amount = 0, transactionCount = 0] =
+    payees.find(([name]) => name === (payee ?? null)) ?? [];
+  const start = Date.parse(from);
+  const step = (Date.parse(to) - start) / transactionCount;
+  const cents = Math.round(amount * 100);
+  const offset = after ? Number(after) + 1 : 0;
+  const pageEnd = Math.min(transactionCount, offset + (first ?? 10));
+
+  const edges = Array.from({ length: pageEnd - offset }, (_, pageIndex) => {
+    const index = offset + pageIndex;
+    // The first transaction takes the rounding remainder, so they add up to the payee's amount
+    const share = Math.floor(cents / transactionCount);
+    const amountCents = index === 0 ? cents - share * (transactionCount - 1) : share;
+    const date = new Date(start + step * (transactionCount - 1 - index) + step / 2);
+    date.setUTCHours(0, 0, 0, 0);
+    return {
+      __typename: 'PayeeTransactionsEdge' as const,
+      node: {
+        __typename: 'Transaction' as const,
+        id: `${payee ?? 'none'}-${index}`,
+        valueDate: date.toISOString(),
+        bookingDate: date.toISOString(),
+        amount: -amountCents / 100,
+        currency: 'EUR',
+        description: payee ? `${payee} ${index + 1}` : `Card payment ${index + 1}`,
+        bankAccount: accounts[index % accounts.length],
+      },
+    };
+  });
+
+  return {
+    payeeTransactions: {
+      __typename: 'PayeeTransactionsConnection',
+      pageInfo: {
+        __typename: 'PageInfo',
+        hasNextPage: pageEnd < transactionCount,
+        endCursor: pageEnd > offset ? String(pageEnd - 1) : null,
+      },
+      edges,
+    },
+  };
+}

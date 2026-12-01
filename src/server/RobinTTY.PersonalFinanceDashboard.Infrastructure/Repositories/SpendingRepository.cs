@@ -31,20 +31,8 @@ public class SpendingRepository
     public async Task<List<SpendingByPayee>> GetSpendingByPayee(DateOnly from, DateOnly to,
         CancellationToken cancellationToken = default)
     {
-        var start = from.ToDateTime(TimeOnly.MinValue);
-        var end = to.AddDays(1).ToDateTime(TimeOnly.MinValue);
-
-        var transactions = await _dbContext.Transactions
-            .Where(transaction => transaction.Status == TransactionStatus.Booked &&
-                                  transaction.BankAccount != null && transaction.BankAccount.IncludeInAnalytics)
-            .Select(transaction => new
-            {
-                transaction.Currency,
-                transaction.Payee,
-                Date = transaction.ValueDate ?? transaction.BookingDate,
-                transaction.Amount
-            })
-            .Where(transaction => transaction.Date >= start && transaction.Date < end)
+        var transactions = await BookedTransactions(from, to)
+            .Select(transaction => new { transaction.Currency, transaction.Payee, transaction.Amount })
             .ToListAsync(cancellationToken);
 
         // SQLite can't compare decimals, so the outgoing transactions are picked here
@@ -70,6 +58,44 @@ public class SpendingRepository
                     .ToList()
             })
             .ToList();
+    }
+
+    /// <summary>
+    /// Gets the booked outgoing transactions of a payee between two days (UTC), the ones counted in
+    /// <see cref="GetSpendingByPayee"/>. The most recent transactions come first.
+    /// </summary>
+    /// <param name="from">The first day to include.</param>
+    /// <param name="to">The last day to include.</param>
+    /// <param name="currency">The currency of the transactions.</param>
+    /// <param name="payee">The payee, regardless of case and surrounding whitespace, or <c>null</c> for the
+    /// transactions without a payee.</param>
+    /// <param name="cancellationToken">A token to signal cancellation.</param>
+    /// <returns>The transactions, including their bank account.</returns>
+    public async Task<List<Transaction>> GetPayeeTransactions(DateOnly from, DateOnly to, string currency,
+        string? payee, CancellationToken cancellationToken = default)
+    {
+        var transactions = await BookedTransactions(from, to)
+            .Where(transaction => transaction.Currency == currency)
+            .Include(transaction => transaction.BankAccount)
+            .ToListAsync(cancellationToken);
+
+        // Payees are compared like in GetSpendingByPayee, which SQLite can't do for non-ASCII letters
+        var key = PayeeKey(payee);
+        return transactions
+            .Where(transaction => transaction.Amount < 0 && PayeeKey(transaction.Payee) == key)
+            .OrderByDescending(transaction => transaction.ValueDate ?? transaction.BookingDate)
+            .ToList();
+    }
+
+    private IQueryable<Transaction> BookedTransactions(DateOnly from, DateOnly to)
+    {
+        var start = from.ToDateTime(TimeOnly.MinValue);
+        var end = to.AddDays(1).ToDateTime(TimeOnly.MinValue);
+        return _dbContext.Transactions.Where(transaction =>
+            transaction.Status == TransactionStatus.Booked &&
+            transaction.BankAccount != null && transaction.BankAccount.IncludeInAnalytics &&
+            (transaction.ValueDate ?? transaction.BookingDate) >= start &&
+            (transaction.ValueDate ?? transaction.BookingDate) < end);
     }
 
     private static string PayeeKey(string? payee) => payee?.Trim().ToUpperInvariant() ?? "";

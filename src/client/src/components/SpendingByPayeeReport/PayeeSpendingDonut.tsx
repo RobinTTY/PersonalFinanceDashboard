@@ -27,6 +27,8 @@ interface PayeeSpendingDonutProps {
   highlighted?: number | null;
   /** Called with the index of the hovered slice, or `null` once no slice is hovered. */
   onHover?: (index: number | null) => void;
+  /** Called with the index of the clicked slice. */
+  onSelect?: (index: number) => void;
   /** What the middle of the chart shows while no slice is emphasized, e.g. the total. */
   summary: { title: string; value: string; caption: string };
   width?: number | string;
@@ -45,6 +47,7 @@ export function PayeeSpendingDonut({
   currency,
   highlighted,
   onHover,
+  onSelect,
   summary,
   width = '100%',
   height = 240,
@@ -52,11 +55,13 @@ export function PayeeSpendingDonut({
   const chartContainerRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<echarts.ECharts | null>(null);
   const onHoverRef = useRef(onHover);
+  const onSelectRef = useRef(onSelect);
   const label = useMemo(() => centerLabelSizes(height), [height]);
   const { fontFamily } = useMantineTheme();
 
   useEffect(() => {
     onHoverRef.current = onHover;
+    onSelectRef.current = onSelect;
   });
 
   useEffect(() => {
@@ -69,6 +74,7 @@ export function PayeeSpendingDonut({
     chartRef.current = chart;
     chart.on('mouseover', (params) => onHoverRef.current?.(params.dataIndex));
     chart.on('mouseout', () => onHoverRef.current?.(null));
+    chart.on('click', (params) => onSelectRef.current?.(params.dataIndex));
     // Follows any change of the container's size, not only of the window's
     const observer = new ResizeObserver(() => chart.resize());
     observer.observe(container);

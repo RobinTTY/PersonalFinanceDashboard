@@ -19,10 +19,12 @@ import { useElementSize, useMediaQuery } from '@mantine/hooks';
 import { useNow } from '@/hooks/useNow';
 import { PayeeSpendingDonut } from './PayeeSpendingDonut';
 import { PayeeSpendingList } from './PayeeSpendingList';
+import { PayeeTransactionsDrawer } from './PayeeTransactionsDrawer';
 import { SLICE_PALETTES, SLICE_PAYEES, sliceColors } from './utility/sliceColors';
 import {
   foldPayees,
   formatPeriod,
+  PayeeRow,
   PERIOD_OPTIONS,
   periodDays,
   PeriodKey,
@@ -46,7 +48,10 @@ export function SpendingByPayeeReport({ defaultPeriod = 'thisYear' }: SpendingBy
   const [period, setPeriod] = useState<PeriodKey>(defaultPeriod);
   const [selectedCurrency, setSelectedCurrency] = useState<string>();
   const [showAll, setShowAll] = useState(false);
-  const [highlightedSlice, setHighlightedSlice] = useState<number | null>(null);
+  // Hovering a slice emphasizes all of its rows, hovering a row only that row and its slice
+  const [chartSlice, setChartSlice] = useState<number | null>(null);
+  const [listSlice, setListSlice] = useState<number | null>(null);
+  const [selectedRow, setSelectedRow] = useState<PayeeRow | null>(null);
   const palette = SLICE_PALETTES[useComputedColorScheme('light')];
   const theme = useMantineTheme();
   const stacked = useMediaQuery(`(max-width: ${theme.breakpoints.md})`);
@@ -77,6 +82,10 @@ export function SpendingByPayeeReport({ defaultPeriod = 'thisYear' }: SpendingBy
   const currency = series?.currency ?? null;
   const total = series?.total ?? 0;
   const canFold = (payees?.length ?? 0) > slices.length;
+
+  // "Other payees" isn't a payee of its own, so picking it shows the payees it folds
+  const selectRow = (row: PayeeRow) =>
+    row.otherPayees > 0 ? setShowAll(true) : setSelectedRow(row);
 
   // Beside the list, the chart is as tall as the rows of its slices, so it doesn't grow when all payees are shown
   const chartSize = Math.max(CHART_MIN_SIZE, Math.min(slicesHeight, bodyWidth * CHART_MAX_WIDTH));
@@ -142,8 +151,9 @@ export function SpendingByPayeeReport({ defaultPeriod = 'thisYear' }: SpendingBy
             palette={palette}
             total={total}
             currency={currency}
-            highlighted={highlightedSlice}
-            onHover={setHighlightedSlice}
+            highlighted={chartSlice ?? listSlice}
+            onHover={setChartSlice}
+            onSelect={(index) => selectRow(slices[index])}
             summary={{
               title: 'Total spending',
               value: formatMoney(total, currency),
@@ -159,8 +169,9 @@ export function SpendingByPayeeReport({ defaultPeriod = 'thisYear' }: SpendingBy
               currency={currency}
               sliceOfRow={sliceOfRow}
               sliceColors={colors}
-              highlightedSlice={highlightedSlice}
-              onHoverSlice={setHighlightedSlice}
+              highlightedSlice={chartSlice}
+              onHoverSlice={setListSlice}
+              onSelectRow={selectRow}
               measuredRows={slices.length}
               onMeasure={setSlicesHeight}
             />
@@ -176,6 +187,15 @@ export function SpendingByPayeeReport({ defaultPeriod = 'thisYear' }: SpendingBy
             )}
           </Stack>
         </div>
+      )}
+
+      {currency && (
+        <PayeeTransactionsDrawer
+          payee={selectedRow}
+          currency={currency}
+          period={{ from, to }}
+          onClose={() => setSelectedRow(null)}
+        />
       )}
     </Stack>
   );
