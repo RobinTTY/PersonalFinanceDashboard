@@ -15,6 +15,13 @@ public class
     {
         builder.Property(entity => entity.LastRetrievalTime).HasConversion<UtcDateTimeConverter>();
         builder.Property(entity => entity.NextRetryTime).HasConversion<UtcDateTimeConverter>();
+        builder.Property(entity => entity.DataSource).HasConversion<string>();
+        builder.Property(entity => entity.DataType).HasConversion<string>();
+        builder.HasIndex(entity => new { entity.DataSource, entity.DataType, entity.SynchronizationEntityId })
+            .IsUnique();
+        builder.HasIndex(entity => new { entity.DataSource, entity.DataType })
+            .IsUnique()
+            .HasFilter($"\"{nameof(ThirdPartyDataRetrievalMetadata.SynchronizationEntityId)}\" IS NULL");
         builder.HasData(
             new ThirdPartyDataRetrievalMetadata
             {

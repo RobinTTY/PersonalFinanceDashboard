@@ -197,11 +197,13 @@ namespace RobinTTY.PersonalFinanceDashboard.Infrastructure.Migrations
                     b.Property<int>("ConsecutiveFailures")
                         .HasColumnType("INTEGER");
 
-                    b.Property<int>("DataSource")
-                        .HasColumnType("INTEGER");
+                    b.Property<string>("DataSource")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
 
-                    b.Property<int>("DataType")
-                        .HasColumnType("INTEGER");
+                    b.Property<string>("DataType")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("LastError")
                         .HasColumnType("TEXT");
@@ -217,6 +219,13 @@ namespace RobinTTY.PersonalFinanceDashboard.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("DataSource", "DataType")
+                        .IsUnique()
+                        .HasFilter("\"SynchronizationEntityId\" IS NULL");
+
+                    b.HasIndex("DataSource", "DataType", "SynchronizationEntityId")
+                        .IsUnique();
+
                     b.ToTable("ThirdPartyDataRetrievalMetadata");
 
                     b.HasData(
@@ -224,16 +233,16 @@ namespace RobinTTY.PersonalFinanceDashboard.Infrastructure.Migrations
                         {
                             Id = new Guid("f948e52f-ad17-44b8-9cdf-e0b952f139b3"),
                             ConsecutiveFailures = 0,
-                            DataSource = 1,
-                            DataType = 1,
+                            DataSource = "GoCardless",
+                            DataType = "BankingInstitutions",
                             LastRetrievalTime = new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified)
                         },
                         new
                         {
                             Id = new Guid("0b53ec13-5a8c-4910-bfff-1ba06c3f3859"),
                             ConsecutiveFailures = 0,
-                            DataSource = 1,
-                            DataType = 2,
+                            DataSource = "GoCardless",
+                            DataType = "AuthenticationRequests",
                             LastRetrievalTime = new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified)
                         });
                 });

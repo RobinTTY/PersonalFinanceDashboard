@@ -81,6 +81,26 @@ public sealed class ThirdPartyDataRetrievalMetadataServiceTests : IDisposable
         });
     }
 
+    [Fact]
+    public async Task DuplicateMetadataOfAnEntity_IsRejected()
+    {
+        var entityId = Guid.NewGuid();
+        await _env.Seed(Metadata(entityId, _env.UtcNow));
+
+        await Assert.ThrowsAnyAsync<DbUpdateException>(() => _env.Seed(Metadata(entityId, _env.UtcNow)));
+    }
+
+    [Fact]
+    public async Task DuplicateMetadataOfDataRetrievedAsAWhole_IsRejected()
+    {
+        // The banking institutions record is seeded with the database
+        var duplicate = Metadata(Guid.Empty, _env.UtcNow);
+        duplicate.DataType = ThirdPartyDataType.BankingInstitutions;
+        duplicate.SynchronizationEntityId = null;
+
+        await Assert.ThrowsAnyAsync<DbUpdateException>(() => _env.Seed(duplicate));
+    }
+
     private static ThirdPartyDataRetrievalMetadata Metadata(Guid entityId, DateTime lastRetrievalTime,
         DateTime? nextRetryTime = null) =>
         new()

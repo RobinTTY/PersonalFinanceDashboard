@@ -106,8 +106,8 @@ public class BankAccountRepository
     }
 
     /// <summary>
-    /// Deletes an existing <see cref="BankAccount"/> and its transactions. Accounts that are still synchronized
-    /// aren't deleted, since the synchronization would recreate them.
+    /// Deletes an existing <see cref="BankAccount"/>, its transactions and its retrieval metadata. Accounts that are
+    /// still synchronized aren't deleted, since the synchronization would recreate them.
     /// </summary>
     /// <param name="bankAccountId">The id of the <see cref="BankAccount"/> to delete.</param>
     /// <param name="cancellationToken">A token to signal cancellation.</param>
@@ -123,8 +123,13 @@ public class BankAccountRepository
         if (bankAccount.IsSynchronized(_timeProvider.GetUtcNow().UtcDateTime))
             return DeleteResult.Synchronized;
 
+        await using var transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
+        await _dbContext.ThirdPartyDataRetrievalMetadata
+            .Where(metadata => metadata.SynchronizationEntityId == bankAccountId)
+            .ExecuteDeleteAsync(cancellationToken);
         await _dbContext.BankAccounts.Where(account => account.Id == bankAccountId)
             .ExecuteDeleteAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         return DeleteResult.Deleted;
     }
 }
