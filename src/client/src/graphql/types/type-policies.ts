@@ -8,5 +8,11 @@ export const scalarTypePolicies = {
   DataSynchronization: { fields: { completedAt: dateTimeTypePolicy } },
   NetWorthPoint: { fields: { date: dateTypePolicy } },
   SyncStatus: { fields: { lastSuccessfulSync: dateTimeTypePolicy, nextRetry: dateTimeTypePolicy } },
-  Transaction: { fields: { bookingDate: dateTimeTypePolicy, valueDate: dateTimeTypePolicy } },
+  Transaction: {
+    fields: {
+      bookingDate: dateTimeTypePolicy,
+      date: dateTimeTypePolicy,
+      valueDate: dateTimeTypePolicy,
+    },
+  },
 };

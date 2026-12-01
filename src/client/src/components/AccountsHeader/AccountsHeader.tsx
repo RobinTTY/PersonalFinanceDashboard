@@ -1,7 +1,7 @@
 import { BankAccountSummaryFragment } from '@graphql-types/graphql';
 import { IconBuildingBank, IconChevronDown, IconPlus } from '@tabler/icons-react';
 import { formatMoney, getInitials } from '@utility';
-import { Avatar, Box, Group, Menu, Stack, Text, UnstyledButton } from '@mantine/core';
+import { Avatar, Badge, Box, Group, Menu, Stack, Text, UnstyledButton } from '@mantine/core';
 import { useOpenSettings } from '@/components/SettingsModal/OpenSettingsContext';
 import {
   SyncStatusDot,
@@ -82,6 +82,11 @@ export function AccountsHeader({
               status={currentAccount.syncStatus}
               onReconnect={openSettings ? () => openSettings('Connected Banks') : undefined}
             />
+          )}
+          {currentAccount && !currentAccount.includeInAnalytics && (
+            <Badge size="xs" variant="light" color="gray">
+              Excluded from analytics
+            </Badge>
           )}
         </Stack>
 

@@ -335,6 +335,7 @@ type Transaction {
   status: TransactionStatus!
   bookingDate: DateTime
   valueDate: DateTime
+  date: DateTime
   payer: String
   payee: String
   description: String
@@ -654,6 +655,7 @@ input TransactionFilterInput {
   status: TransactionStatusOperationFilterInput
   bookingDate: DateTimeOperationFilterInput
   valueDate: DateTimeOperationFilterInput
+  date: DateTimeOperationFilterInput
   payer: StringOperationFilterInput
   payee: StringOperationFilterInput
   description: StringOperationFilterInput

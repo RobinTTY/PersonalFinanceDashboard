@@ -5,7 +5,7 @@ export const BANK_ACCOUNTS_LIMIT = 50;
 
 export const GetBankAccounts = graphql(`
   query GetBankAccounts($first: Int!) {
-    bankAccounts(first: $first, where: { includeInAnalytics: { eq: true } }) {
+    bankAccounts(first: $first) {
       nodes {
         ...BankAccountSummary
       }

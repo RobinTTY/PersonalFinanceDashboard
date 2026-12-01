@@ -15,6 +15,7 @@ const c24Account: Account = {
   name: 'C24 Gemeinschaftskonto',
   balance: 468.15,
   currency: 'EUR',
+  includeInAnalytics: true,
   associatedInstitution: {
     __typename: 'BankingInstitution',
     name: 'C24 Bank',
@@ -36,6 +37,7 @@ const sparkasseAccount: Account = {
   name: 'Sparkasse Girokonto',
   balance: 1234.56,
   currency: 'EUR',
+  includeInAnalytics: true,
   associatedInstitution: {
     __typename: 'BankingInstitution',
     name: 'Sparkasse',
@@ -198,6 +200,33 @@ describe('AccountsHeader', () => {
       />
     );
     expect(screen.getByText('Synced 2 hours ago')).toBeInTheDocument();
+  });
+
+  it('marks the current account when it is excluded from analytics', () => {
+    const excluded = { ...c24Account, includeInAnalytics: false };
+    render(
+      <AccountsHeader
+        currentAccount={excluded}
+        accounts={[excluded]}
+        loadingAccounts={false}
+        onAccountChange={noop}
+        onAddAccount={noop}
+      />
+    );
+    expect(screen.getByText('Excluded from analytics')).toBeInTheDocument();
+  });
+
+  it('does not mark accounts included in analytics', () => {
+    render(
+      <AccountsHeader
+        currentAccount={c24Account}
+        accounts={[c24Account]}
+        loadingAccounts={false}
+        onAccountChange={noop}
+        onAddAccount={noop}
+      />
+    );
+    expect(screen.queryByText('Excluded from analytics')).not.toBeInTheDocument();
   });
 
   it('marks accounts whose sync failed in the menu', () => {

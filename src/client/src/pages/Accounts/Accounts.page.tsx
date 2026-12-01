@@ -53,8 +53,8 @@ export function AccountsPage() {
 
   // Auto-select the first account once the accounts query resolves, so the page
   // shows transactions immediately instead of an empty selector. Also recovers the
-  // selection if the currently selected account leaves the list (e.g. the user
-  // excludes it from analytics in the connected banks settings).
+  // selection if the currently selected account leaves the list (e.g. its connection
+  // is deleted).
   useEffect(() => {
     if (accounts.length === 0) {
       return;
@@ -217,7 +217,7 @@ export function AccountsPage() {
                   className={classes.virtualRow}
                   style={{ transform: `translateY(${virtualRow.start}px)` }}
                 >
-                  <Text size="sm">{formatDate(transaction.valueDate)}</Text>
+                  <Text size="sm">{formatDate(transaction.date)}</Text>
                   <Group gap="xs" wrap="nowrap" miw={0}>
                     <Text size="sm" truncate>
                       {/* Show the counterparty: who was paid for outgoing, who paid for incoming. Card

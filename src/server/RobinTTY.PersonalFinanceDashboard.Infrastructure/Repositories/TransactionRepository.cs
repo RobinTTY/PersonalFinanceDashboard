@@ -34,7 +34,7 @@ public class TransactionRepository
     /// <returns>A list of all <see cref="Transaction"/>s.</returns>
     public IQueryable<Transaction> GetTransactions() =>
         _dbContext.Transactions
-            .OrderByDescending(transaction => transaction.ValueDate)
+            .OrderByDescending(transaction => transaction.Date)
             // Same-day transactions need a fixed order to be paged
             .ThenBy(transaction => transaction.Id);
 

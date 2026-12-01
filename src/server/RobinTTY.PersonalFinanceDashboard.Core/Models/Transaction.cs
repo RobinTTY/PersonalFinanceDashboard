@@ -28,6 +28,12 @@ public class Transaction : SourcedEntity
     public DateTime? ValueDate { get; set; }
 
     /// <summary>
+    /// The date the transaction is listed and counted under: its <see cref="ValueDate"/>, or its
+    /// <see cref="BookingDate"/> if it has none. Computed by the database.
+    /// </summary>
+    public DateTime? Date { get; private set; }
+
+    /// <summary>
     /// The name of the party which owes the money.
     /// </summary>
     public string? Payer { get; set; }

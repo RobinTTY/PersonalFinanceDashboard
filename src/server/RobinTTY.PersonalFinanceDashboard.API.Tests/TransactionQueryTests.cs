@@ -72,6 +72,26 @@ public class TransactionQueryTests(ApiFactory factory) : IClassFixture<ApiFactor
     }
 
     [Fact]
+    public async Task TransactionsByAccountId_DateFallsBackToTheBookingDate()
+    {
+        var account = TestData.ManualAccount();
+        var withoutValueDate = TestData.Transaction(Guid.NewGuid(), account, -10m);
+        withoutValueDate.ValueDate = null;
+        withoutValueDate.BookingDate = new DateTime(2026, 11, 12);
+        account.Transactions.AddRange(withoutValueDate,
+            TestData.Transaction(Guid.NewGuid(), account, -20m, valueDate: new DateTime(2026, 11, 11)));
+        await factory.Seed(account);
+
+        var page = (await _client.PostGraphQl(
+            "query($id: UUID!) { transactionsByAccountId(accountId: $id, first: 10) { nodes { amount date } } }",
+            new { id = account.Id })).Data("transactionsByAccountId");
+
+        Assert.Equal([-10m, -20m], Amounts(page));
+        Assert.Equal(new DateTime(2026, 11, 12),
+            page.GetProperty("nodes")[0].GetProperty("date").GetDateTime());
+    }
+
+    [Fact]
     public async Task Transactions_ArePagedNewestFirstAndIncludeTheirAccount()
     {
         // Newer than the transactions of the other tests, so they make up the first page

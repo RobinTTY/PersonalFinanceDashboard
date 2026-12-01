@@ -7,6 +7,7 @@ export const BankAccountSummary = graphql(`
     name
     balance
     currency
+    includeInAnalytics
     associatedInstitution {
       name
       logoUri

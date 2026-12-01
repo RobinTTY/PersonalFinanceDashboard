@@ -146,7 +146,7 @@ export function PayeeTransactionsDrawer({
                     {transactions.map((transaction) => (
                       <Table.Tr key={String(transaction.id)}>
                         <Table.Td style={{ whiteSpace: 'nowrap', verticalAlign: 'top' }}>
-                          {formatDate(transaction.valueDate ?? transaction.bookingDate)}
+                          {formatDate(transaction.date)}
                         </Table.Td>
                         <Table.Td style={{ verticalAlign: 'top' }}>
                           <Text size="sm" lineClamp={2} style={{ wordBreak: 'break-word' }}>

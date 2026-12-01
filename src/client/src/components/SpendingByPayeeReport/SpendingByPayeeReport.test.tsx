@@ -62,8 +62,7 @@ function transactionsPage(
         node: {
           __typename: 'Transaction',
           id,
-          valueDate: '2026-03-02T00:00:00.000Z',
-          bookingDate: '2026-03-02T00:00:00.000Z',
+          date: '2026-03-02T00:00:00.000Z',
           amount: -15,
           currency: 'EUR',
           description,

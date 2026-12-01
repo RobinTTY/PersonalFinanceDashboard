@@ -263,6 +263,11 @@ namespace RobinTTY.PersonalFinanceDashboard.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTime?>("Date")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("TEXT")
+                        .HasComputedColumnSql("COALESCE(\"ValueDate\", \"BookingDate\")", false);
+
                     b.Property<string>("Description")
                         .HasColumnType("TEXT");
 
@@ -290,6 +295,8 @@ namespace RobinTTY.PersonalFinanceDashboard.Infrastructure.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("BankAccountId", "Date");
 
                     b.HasIndex("BankAccountId", "Source", "ExternalId")
                         .IsUnique()

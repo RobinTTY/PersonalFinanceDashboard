@@ -25,6 +25,7 @@ const bankAccounts = (lastSuccessfulSync: string | null) => ({
             name: 'Girokonto',
             balance: 100,
             currency: 'EUR',
+            includeInAnalytics: true,
             associatedInstitution: null,
             syncStatus: {
               __typename: 'SyncStatus',

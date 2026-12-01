@@ -67,6 +67,23 @@ public sealed class SpendingRepositoryTests : IDisposable
     }
 
     [Fact]
+    public async Task GetSpendingByPayee_UsesTheBookingDateOfTransactionsWithoutValueDate()
+    {
+        var account = TestData.Account(Guid.NewGuid());
+        Add(account, -10m, "In period");
+        Add(account, -20m, "Before");
+        foreach (var transaction in account.Transactions)
+            transaction.ValueDate = null;
+        account.Transactions[0].BookingDate = new DateTime(2026, 11, 15);
+        account.Transactions[1].BookingDate = new DateTime(2026, 10, 15);
+        await _env.Seed(account);
+
+        var spending = Assert.Single(await GetSpendingByPayee());
+
+        Assert.Equal(["In period"], spending.Payees.Select(payee => payee.Payee));
+    }
+
+    [Fact]
     public async Task GetSpendingByPayee_ReturnsOneResultPerCurrency()
     {
         var account = TestData.Account(Guid.NewGuid());

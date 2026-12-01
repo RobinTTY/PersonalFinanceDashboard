@@ -49,7 +49,8 @@ public class BankAccount : Account
     public string? ProviderDescription { get; set; }
 
     /// <summary>
-    /// Whether this account is included in analytics such as graphs and account views.
+    /// Whether this account is included in analytics such as the net worth chart and the spending report.
+    /// Excluded accounts are still listed with their transactions.
     /// This is user-controlled and is not affected by third party data synchronization.
     /// </summary>
     public bool IncludeInAnalytics { get; set; } = true;

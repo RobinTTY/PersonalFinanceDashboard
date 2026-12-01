@@ -26,6 +26,7 @@ export const bankAccountsData = {
         name: 'C24 Gemeinschaftskonto',
         balance: 92.3,
         currency: 'EUR',
+        includeInAnalytics: true,
         associatedInstitution: {
           __typename: 'BankingInstitution',
           name: 'C24',
@@ -40,6 +41,7 @@ export const bankAccountsData = {
         name: 'C24 PocketZINS Smart',
         balance: 0.0,
         currency: 'EUR',
+        includeInAnalytics: true,
         associatedInstitution: {
           __typename: 'BankingInstitution',
           name: 'C24',
@@ -54,6 +56,7 @@ export const bankAccountsData = {
         name: 'C24 Smartkonto',
         balance: 346.64,
         currency: 'EUR',
+        includeInAnalytics: true,
         associatedInstitution: {
           __typename: 'BankingInstitution',
           name: 'C24',
@@ -68,6 +71,7 @@ export const bankAccountsData = {
         name: 'Girokonto',
         balance: 0.0,
         currency: 'EUR',
+        includeInAnalytics: true,
         associatedInstitution: {
           __typename: 'BankingInstitution',
           name: 'Santander',
@@ -80,6 +84,21 @@ export const bankAccountsData = {
           lastError: 'Rate limit exceeded. Too many requests',
           nextRetry: new Date(Date.now() + 2 * HOUR),
         },
+      },
+      {
+        __typename: 'BankAccount',
+        id: '37a3289e-5949-4870-a13a-f6e7759307b9',
+        iban: 'DE63600697100987654321',
+        name: 'Checkings',
+        balance: 1913.12,
+        currency: 'EUR',
+        includeInAnalytics: false,
+        associatedInstitution: {
+          __typename: 'BankingInstitution',
+          name: 'Sandbox Finance',
+          logoUri: 'https://cdn-logos.gocardless.com/ais/SANDBOXFINANCE_SFIN0000.png',
+        },
+        syncStatus: upToDate,
       },
     ],
     pageInfo: { __typename: 'PageInfo', hasNextPage: false },

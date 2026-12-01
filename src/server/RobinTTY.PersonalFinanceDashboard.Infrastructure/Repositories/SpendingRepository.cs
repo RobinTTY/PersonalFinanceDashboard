@@ -83,7 +83,7 @@ public class SpendingRepository
         var key = PayeeKey(payee);
         return transactions
             .Where(transaction => transaction.Amount < 0 && PayeeKey(transaction.Payee) == key)
-            .OrderByDescending(transaction => transaction.ValueDate ?? transaction.BookingDate)
+            .OrderByDescending(transaction => transaction.Date)
             .ToList();
     }
 
@@ -94,8 +94,7 @@ public class SpendingRepository
         return _dbContext.Transactions.Where(transaction =>
             transaction.Status == TransactionStatus.Booked &&
             transaction.BankAccount != null && transaction.BankAccount.IncludeInAnalytics &&
-            (transaction.ValueDate ?? transaction.BookingDate) >= start &&
-            (transaction.ValueDate ?? transaction.BookingDate) < end);
+            transaction.Date >= start && transaction.Date < end);
     }
 
     private static string PayeeKey(string? payee) => payee?.Trim().ToUpperInvariant() ?? "";

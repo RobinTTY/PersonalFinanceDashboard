@@ -86,8 +86,7 @@ export function payeeTransactionsData({
       node: {
         __typename: 'Transaction' as const,
         id: `${payee ?? 'none'}-${index}`,
-        valueDate: date.toISOString(),
-        bookingDate: date.toISOString(),
+        date: date.toISOString(),
         amount: -amountCents / 100,
         currency: 'EUR',
         description: payee ? `${payee} ${index + 1}` : `Card payment ${index + 1}`,

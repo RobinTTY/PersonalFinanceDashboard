@@ -24,8 +24,7 @@ export const GetPayeeTransactions = graphql(`
       edges {
         node {
           id
-          valueDate
-          bookingDate
+          date
           amount
           currency
           description

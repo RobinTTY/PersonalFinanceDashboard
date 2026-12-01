@@ -13,6 +13,7 @@ const c24Account: Account = {
   name: 'C24 Gemeinschaftskonto',
   balance: 468.15,
   currency: 'EUR',
+  includeInAnalytics: true,
   associatedInstitution: {
     __typename: 'BankingInstitution',
     name: 'C24 Bank',
@@ -34,6 +35,7 @@ const sparkasseAccount: Account = {
   name: 'Sparkasse Girokonto',
   balance: 1234.56,
   currency: 'EUR',
+  includeInAnalytics: true,
   associatedInstitution: {
     __typename: 'BankingInstitution',
     name: 'Sparkasse',

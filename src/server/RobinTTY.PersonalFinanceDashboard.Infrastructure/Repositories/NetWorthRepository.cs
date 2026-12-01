@@ -53,7 +53,7 @@ public class NetWorthRepository
             .Select(transaction => new
             {
                 transaction.BankAccount!.Currency,
-                Date = transaction.ValueDate ?? transaction.BookingDate,
+                transaction.Date,
                 transaction.Amount
             })
             .Where(transaction => transaction.Date != null);
