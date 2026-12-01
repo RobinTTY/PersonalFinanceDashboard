@@ -1,8 +1,8 @@
 .row {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) 7.5rem auto;
-  grid-template-areas: 'name bar figures chevron';
+  grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) 7.5rem;
+  grid-template-areas: 'name bar figures';
   column-gap: var(--mantine-spacing-lg);
   row-gap: 6px;
   align-items: center;
@@ -24,10 +24,10 @@
 
   /* The bar drops under the name where the list is narrow */
   @media (max-width: $mantine-breakpoint-sm) {
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
-      'name figures chevron'
-      'bar bar chevron';
+      'name figures'
+      'bar bar';
   }
 }
 
@@ -40,6 +40,8 @@
   display: block;
   max-width: 100%;
   text-align: left;
+  /* Mantine's buttons keep the default cursor, the rows show they can be clicked like links do */
+  cursor: pointer;
 
   &::after {
     position: absolute;
@@ -61,15 +63,4 @@
   text-align: right;
   /* Digits of equal width keep the amounts of the rows aligned */
   font-variant-numeric: tabular-nums;
-}
-
-.chevron {
-  grid-area: chevron;
-  color: var(--mantine-color-dimmed);
-  transition: color 150ms ease;
-
-  .row:hover &,
-  .row:has(:focus-visible) & {
-    color: var(--mantine-color-text);
-  }
 }

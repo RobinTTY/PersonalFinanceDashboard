@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react';
-import { IconChevronDown, IconChevronRight } from '@tabler/icons-react';
 import { formatMoney } from '@utility';
 import { ColorSwatch, Group, Progress, Stack, Text, UnstyledButton } from '@mantine/core';
 import { formatShare, PayeeRow, pluralize, rowKey, rowName } from './utility/spendingByPayee';
@@ -154,12 +153,6 @@ export function PayeeSpendingList({
                 {formatShare(row.amount, total)}
               </Text>
             </div>
-            {/* Tells apart opening the payee's transactions from showing the payees "Other" folds */}
-            {row.otherPayees > 0 ? (
-              <IconChevronDown className={classes.chevron} size={16} aria-hidden />
-            ) : (
-              <IconChevronRight className={classes.chevron} size={16} aria-hidden />
-            )}
           </li>
         );
       })}

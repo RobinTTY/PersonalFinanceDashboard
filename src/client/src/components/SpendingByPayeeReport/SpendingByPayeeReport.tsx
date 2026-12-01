@@ -29,6 +29,7 @@ import {
   periodDays,
   PeriodKey,
   pluralize,
+  rowKey,
 } from './utility/spendingByPayee';
 import classes from './SpendingByPayeeReport.module.css';
 
@@ -86,6 +87,11 @@ export function SpendingByPayeeReport({ defaultPeriod = 'thisYear' }: SpendingBy
   // "Other payees" isn't a payee of its own, so picking it shows the payees it folds
   const selectRow = (row: PayeeRow) =>
     row.otherPayees > 0 ? setShowAll(true) : setSelectedRow(row);
+  // While its transactions are open, the picked payee's slice stays emphasized, "Other" for a payee it folds
+  const pickedSlice = selectedRow
+    ? slices.findIndex((slice) => rowKey(slice) === rowKey(selectedRow))
+    : null;
+  const selectedSlice = pickedSlice === -1 ? slices.length - 1 : pickedSlice;
 
   // Beside the list, the chart is as tall as the rows of its slices, so it doesn't grow when all payees are shown
   const chartSize = Math.max(CHART_MIN_SIZE, Math.min(slicesHeight, bodyWidth * CHART_MAX_WIDTH));
@@ -151,7 +157,7 @@ export function SpendingByPayeeReport({ defaultPeriod = 'thisYear' }: SpendingBy
             palette={palette}
             total={total}
             currency={currency}
-            highlighted={chartSlice ?? listSlice}
+            highlighted={selectedSlice ?? chartSlice ?? listSlice}
             onHover={setChartSlice}
             onSelect={(index) => selectRow(slices[index])}
             summary={{

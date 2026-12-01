@@ -3,7 +3,7 @@ import { MockedProvider } from '@apollo/client/testing/react';
 import { GetPayeeTransactions } from '@graphql-queries/GetPayeeTransactions';
 import { GetSpendingByPayee } from '@graphql-queries/GetSpendingByPayee';
 import type { GetPayeeTransactionsQuery, GetSpendingByPayeeQuery } from '@graphql-types/graphql';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { formatMoney } from '@utility';
 import * as echarts from 'echarts/core';
@@ -191,6 +191,46 @@ describe('SpendingByPayeeReport', () => {
       [{ type: 'downplay', seriesIndex: 0 }],
       [{ type: 'highlight', seriesIndex: 0, dataIndex: 7 }],
     ]);
+  });
+
+  it('keeps emphasizing the slice of a picked payee until its transactions are closed', async () => {
+    const payees = Array.from({ length: 12 }, (_, index): [string, number] => [
+      `Payee ${index + 1}`,
+      100 - index,
+    ]);
+    const transactions = (payee: string): MockLink.MockedResponse => ({
+      request: {
+        query: GetPayeeTransactions,
+        variables: { ...periodDays('thisYear', new Date()), currency: 'EUR', payee, first: 50 },
+      },
+      result: { data: transactionsPage([], null) },
+    });
+    renderReport([
+      spendingResponse([series('EUR', payees)]),
+      transactions('Payee 3'),
+      transactions('Payee 10'),
+    ]);
+    await userEvent.click(await screen.findByRole('button', { name: 'Show all 12 payees' }));
+    const chart = vi.mocked(echarts.init).mock.results.at(-1)?.value;
+    const lastAction = () => chart.dispatchAction.mock.calls.at(-1)?.[0];
+
+    for (const [payee, slice] of [
+      ['Payee 3', 2],
+      // Payee 10 is folded into the last slice, "Other payees"
+      ['Payee 10', 7],
+    ] as const) {
+      const row = screen.getByRole('button', { name: payee });
+      await userEvent.click(row);
+      await screen.findByRole('dialog');
+      await userEvent.unhover(row);
+
+      expect(lastAction()).toEqual({ type: 'highlight', seriesIndex: 0, dataIndex: slice });
+
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+      expect(lastAction()).toEqual({ type: 'downplay', seriesIndex: 0 });
+    }
   });
 
   it('shows one currency at a time', async () => {
