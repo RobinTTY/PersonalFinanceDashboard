@@ -27,6 +27,7 @@ const account: Wire<BankAccountSummaryFragment> = {
   name: 'Girokonto',
   balance: 1234.5,
   currency: 'EUR',
+  includeInAnalytics: true,
   associatedInstitution: null,
   syncStatus: {
     __typename: 'SyncStatus',

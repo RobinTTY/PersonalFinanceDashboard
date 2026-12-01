@@ -95,6 +95,62 @@ public sealed class TransactionSyncHandlerTests : IDisposable
     }
 
     [Fact]
+    public async Task BookedTransactionReplacingAPendingOne_TakesOverItsCategoryAndNotes()
+    {
+        var account = TestData.Account(AccountId);
+        await _env.Seed(TestData.Request(Guid.NewGuid(), _env.UtcNow.AddDays(-1), account),
+            TestData.Transaction(TransactionId, account, -10m, category: "Groceries", notes: "Weekly shopping",
+                valueDate: new DateTime(2026, 11, 8), status: TransactionStatus.Pending, payee: "REWE"));
+        RespondTransactions(Fetched(OtherTransactionId, -10m, new DateTime(2026, 11, 10), "REWE"));
+
+        await _env.SyncTransactions();
+
+        var transaction = (await GetTransactions(AccountId)).Single();
+        Assert.Equal(OtherTransactionId.ToString(), transaction.ExternalId);
+        Assert.Equal("Groceries", transaction.Category);
+        Assert.Equal("Weekly shopping", transaction.Notes);
+    }
+
+    [Fact]
+    public async Task BookedTransactionReplacingAPendingOne_IsMatchedByAmountCounterpartyAndDate()
+    {
+        var account = TestData.Account(AccountId);
+        await _env.Seed(TestData.Request(Guid.NewGuid(), _env.UtcNow.AddDays(-1), account),
+            TestData.Transaction(TransactionId, account, -10m, category: "Groceries",
+                valueDate: new DateTime(2026, 11, 8), status: TransactionStatus.Pending, payee: "REWE"));
+        var differentAmount = Guid.NewGuid();
+        var differentPayee = Guid.NewGuid();
+        var tooLate = Guid.NewGuid();
+        RespondTransactions(Fetched(differentAmount, -11m, new DateTime(2026, 11, 9), "REWE"),
+            Fetched(differentPayee, -10m, new DateTime(2026, 11, 9), "Kaufland"),
+            Fetched(tooLate, -10m, new DateTime(2026, 11, 30), "REWE"),
+            Fetched(OtherTransactionId, -10m, new DateTime(2026, 11, 12), "REWE"));
+
+        await _env.SyncTransactions();
+
+        var categorized = (await GetTransactions(AccountId)).Where(t => t.Category != null);
+        Assert.Equal(OtherTransactionId.ToString(), Assert.Single(categorized).ExternalId);
+    }
+
+    [Fact]
+    public async Task FailedSave_KeepsThePendingTransactionsAndRetriesTheAccount()
+    {
+        var account = TestData.Account(AccountId);
+        await _env.Seed(TestData.Request(Guid.NewGuid(), _env.UtcNow.AddDays(-1), account),
+            TestData.Transaction(TransactionId, account, -10m, status: TransactionStatus.Pending));
+        var invalid = Fetched(OtherTransactionId, -10m, new DateTime(2026, 11, 10), "REWE");
+        invalid.Currency = null!;
+        RespondTransactions(invalid);
+
+        await Assert.ThrowsAnyAsync<DbUpdateException>(() => _env.SyncTransactions());
+
+        Assert.Equal(TransactionId.ToString(), (await GetTransactions(AccountId)).Single().ExternalId);
+        RespondTransactions(Fetched(OtherTransactionId, -10m, new DateTime(2026, 11, 10), "REWE"));
+        await _env.SyncTransactions();
+        Assert.Equal(OtherTransactionId.ToString(), (await GetTransactions(AccountId)).Single().ExternalId);
+    }
+
+    [Fact]
     public async Task FailedRequest_KeepsThePendingTransactions()
     {
         // No response is configured, so the request fails
@@ -295,11 +351,19 @@ public sealed class TransactionSyncHandlerTests : IDisposable
 
         await _env.SyncTransactions();
 
-        // Once to check which accounts are due, once to update their records after the retrieval
-        Assert.Equal(2, _env.Commands.Queries.Count(query =>
+        // Once to check which accounts are due, then once per account to update its record with its transactions
+        Assert.Equal(1 + accountCount, _env.Commands.Queries.Count(query =>
             query.StartsWith("SELECT", StringComparison.Ordinal) &&
             query.Contains("\"ThirdPartyDataRetrievalMetadata\"", StringComparison.Ordinal)));
     }
+
+    private void RespondTransactions(params Transaction[] transactions) =>
+        _env.Provider.Respond(nameof(IBankDataProvider.GetTransactions), AccountId.ToExternalId(),
+            IReadOnlyList<Transaction> () => transactions);
+
+    private static Transaction Fetched(Guid id, decimal amount, DateTime valueDate, string payee) =>
+        TestData.Transaction(id, new BankAccount(DataSource.GoCardless, AccountId.ToExternalId()), amount,
+            valueDate: valueDate, payee: payee);
 
     private Task SeedAccountsWithActiveRequest(params Guid[] accountIds) =>
         _env.Seed(TestData.Request(Guid.NewGuid(), _env.UtcNow.AddDays(-1),
