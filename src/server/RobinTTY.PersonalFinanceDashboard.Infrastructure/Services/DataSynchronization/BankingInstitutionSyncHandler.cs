@@ -16,21 +16,21 @@ public class BankingInstitutionSyncHandler(
     ILogger<BankingInstitutionSyncHandler> logger) : IBankingInstitutionSyncHandler
 {
     /// <inheritdoc />
-    public async Task<bool> SynchronizeData(bool forceThirdPartySync = false,
+    public async Task<SynchronizationResult> SynchronizeData(bool forceThirdPartySync = false,
         CancellationToken cancellationToken = default)
     {
-        var success = true;
+        var result = SynchronizationResult.None;
         foreach (var provider in providers.All)
-            success &= await SynchronizeAllInstitutions(provider, forceThirdPartySync, cancellationToken);
+            result += await SynchronizeAllInstitutions(provider, forceThirdPartySync, cancellationToken);
 
-        return success;
+        return result;
     }
 
-    private async Task<bool> SynchronizeAllInstitutions(IBankDataProvider provider, bool forceThirdPartySync,
-        CancellationToken cancellationToken)
+    private async Task<SynchronizationResult> SynchronizeAllInstitutions(IBankDataProvider provider,
+        bool forceThirdPartySync, CancellationToken cancellationToken)
     {
         if (!await IsSynchronizationDue(provider.Source, forceThirdPartySync, cancellationToken))
-            return true;
+            return SynchronizationResult.OneSkipped;
 
         var response = await provider.GetBankingInstitutions(cancellationToken: cancellationToken);
         if (!response.IsSuccessful)
@@ -38,7 +38,7 @@ public class BankingInstitutionSyncHandler(
             LogFailure(provider.Source, response.Error);
             await dataRetrievalMetadataService.RecordFailedRetrieval(provider.Source,
                 ThirdPartyDataType.BankingInstitutions, null, response.Error, cancellationToken);
-            return false;
+            return SynchronizationResult.OneFailed;
         }
 
         await AddUpdateOrDeleteBankingInstitutions(provider.Source, response.Result, cancellationToken);
@@ -48,7 +48,7 @@ public class BankingInstitutionSyncHandler(
         logger.LogInformation("Synced {Count} banking institutions from {DataSource}", response.Result.Count,
             provider.Source);
 
-        return true;
+        return SynchronizationResult.OneRetrieved;
     }
 
     private async Task<bool> IsSynchronizationDue(DataSource source, bool forceThirdPartySync,

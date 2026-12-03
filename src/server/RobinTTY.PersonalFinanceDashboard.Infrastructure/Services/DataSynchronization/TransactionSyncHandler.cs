@@ -23,21 +23,24 @@ public class TransactionSyncHandler(
     private sealed record SyncedAccount(Guid Id, DataSource Source, string ExternalId);
 
     /// <inheritdoc />
-    public async Task<bool> SynchronizeData(bool forceThirdPartySync = false,
+    public async Task<SynchronizationResult> SynchronizeData(bool forceThirdPartySync = false,
         CancellationToken cancellationToken = default)
     {
+        var result = SynchronizationResult.None;
         foreach (var accounts in (await GetActiveAccounts(cancellationToken)).GroupBy(account => account.Source))
         {
             if (providers.TryGet(accounts.Key, out var provider))
-                await SynchronizeAccounts(provider, accounts.ToList(), forceThirdPartySync, cancellationToken);
+                result += await SynchronizeAccounts(provider, accounts.ToList(), forceThirdPartySync,
+                    cancellationToken);
         }
 
-        return true;
+        return result;
     }
 
-    private async Task SynchronizeAccounts(IBankDataProvider provider, List<SyncedAccount> accounts,
-        bool forceThirdPartySync, CancellationToken cancellationToken)
+    private async Task<SynchronizationResult> SynchronizeAccounts(IBankDataProvider provider,
+        List<SyncedAccount> accounts, bool forceThirdPartySync, CancellationToken cancellationToken)
     {
+        var result = SynchronizationResult.None;
         var dueAccountIds = await dataRetrievalMetadataService.GetEntitiesDueForRetrieval(provider.Source,
             ThirdPartyDataType.Transactions, accounts.Select(account => account.Id).ToList(), cancellationToken);
 
@@ -48,6 +51,7 @@ public class TransactionSyncHandler(
                 logger.LogDebug(
                     "Transaction data for account with id {AccountId} is not stale or waiting to be retried. Skipping synchronization with third party.",
                     account.Id);
+                result += SynchronizationResult.OneSkipped;
                 continue;
             }
 
@@ -59,13 +63,17 @@ public class TransactionSyncHandler(
                 logger.LogWarning(
                     "Encountered error while getting transactions for account with id {AccountId} from {DataSource}, retrying after {NextRetryTime}. Summary: {ErrorSummary} Detail: {ErrorDetail}",
                     account.Id, provider.Source, nextRetryTime, response.Error.Summary, response.Error.Detail);
+                result += SynchronizationResult.OneFailed;
                 continue;
             }
 
             await SaveTransactions(provider.Source, account.Id, response.Result, cancellationToken);
             logger.LogInformation("Synced {Count} transactions of account with id {AccountId} from {DataSource}",
                 response.Result.Count, account.Id, provider.Source);
+            result += SynchronizationResult.OneRetrieved;
         }
+
+        return result;
     }
 
     /// <summary>

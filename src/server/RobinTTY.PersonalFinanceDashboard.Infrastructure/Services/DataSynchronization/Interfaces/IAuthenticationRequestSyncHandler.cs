@@ -14,7 +14,8 @@ public interface IAuthenticationRequestSyncHandler
     /// <see langword="null"/> to retrieve all of them.</param>
     /// <param name="forceThirdPartySync">Whether to retrieve the data even if it isn't due.</param>
     /// <param name="cancellationToken">A token to signal cancellation.</param>
-    /// <returns>Whether the authentication requests were retrieved, or didn't need to be.</returns>
-    Task<bool> SynchronizeData(Guid? authenticationRequestId = null, bool forceThirdPartySync = false,
-        CancellationToken cancellationToken = default);
+    /// <returns>The outcome, with one retrieval per data provider, or for the single authentication request. A
+    /// single authentication request that doesn't exist counts as failed.</returns>
+    Task<SynchronizationResult> SynchronizeData(Guid? authenticationRequestId = null,
+        bool forceThirdPartySync = false, CancellationToken cancellationToken = default);
 }

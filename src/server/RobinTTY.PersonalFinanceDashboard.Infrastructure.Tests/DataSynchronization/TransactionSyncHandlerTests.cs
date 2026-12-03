@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using RobinTTY.PersonalFinanceDashboard.Core.DataProviders;
 using RobinTTY.PersonalFinanceDashboard.Core.Models;
+using RobinTTY.PersonalFinanceDashboard.Infrastructure.Services.DataSynchronization;
 using RobinTTY.PersonalFinanceDashboard.Infrastructure.Tests.TestUtilities;
 using RobinTTY.PersonalFinanceDashboard.TestUtilities;
 using RobinTTY.PersonalFinanceDashboard.ThirdPartyDataProviders;
@@ -24,7 +25,7 @@ public sealed class TransactionSyncHandlerTests : IDisposable
         await SeedAccountsWithActiveRequest(AccountId);
         _env.Provider.RespondTransactions(AccountId, (TransactionId, -10m), (OtherTransactionId, 25m));
 
-        Assert.True(await _env.SyncTransactions());
+        Assert.True((await _env.SyncTransactions()).Succeeded);
 
         var transactions = await GetTransactions(AccountId);
         Assert.Equal([-10m, 25m], transactions.Select(t => t.Amount).Order());
@@ -211,7 +212,7 @@ public sealed class TransactionSyncHandlerTests : IDisposable
     {
         await _env.Seed(TestData.Request(Guid.NewGuid(), _env.UtcNow.AddDays(-91), TestData.Account(AccountId)));
 
-        Assert.True(await _env.SyncTransactions());
+        Assert.True((await _env.SyncTransactions()).Succeeded);
 
         Assert.Equal(0, TransactionRequests(AccountId));
     }
@@ -226,7 +227,7 @@ public sealed class TransactionSyncHandlerTests : IDisposable
         await _env.Seed(expired, valid);
         _env.Provider.RespondTransactions(OtherAccountId);
 
-        Assert.True(await _env.SyncTransactions());
+        Assert.True((await _env.SyncTransactions()).Succeeded);
 
         Assert.Equal(0, TransactionRequests(AccountId));
         Assert.Equal(1, TransactionRequests(OtherAccountId));
@@ -239,10 +240,23 @@ public sealed class TransactionSyncHandlerTests : IDisposable
         await SeedAccountsWithActiveRequest(AccountId, OtherAccountId);
         _env.Provider.RespondTransactions(AccountId, (TransactionId, -10m));
 
-        Assert.True(await _env.SyncTransactions());
+        Assert.Equal(new SynchronizationResult(Retrieved: 1, Failed: 1), await _env.SyncTransactions());
 
         Assert.Single(await GetTransactions(AccountId));
         Assert.Empty(await GetTransactions(OtherAccountId));
+    }
+
+    [Fact]
+    public async Task AccountsThatAreNotDue_AreCountedAsSkipped()
+    {
+        await SeedAccountsWithActiveRequest(AccountId);
+        _env.Provider.RespondTransactions(AccountId, (TransactionId, -10m));
+
+        var first = await _env.SyncTransactions();
+        var second = await _env.SyncTransactions();
+
+        Assert.Equal(SynchronizationResult.OneRetrieved, first);
+        Assert.Equal(SynchronizationResult.OneSkipped, second);
     }
 
     [Fact]
@@ -330,7 +344,7 @@ public sealed class TransactionSyncHandlerTests : IDisposable
         var account = TestData.ManualAccount();
         await _env.Seed(account);
 
-        Assert.True(await _env.SyncTransactions(force: true));
+        Assert.True((await _env.SyncTransactions(force: true)).Succeeded);
 
         Assert.Equal(0, _env.Provider.TotalCallCount);
     }

@@ -56,26 +56,28 @@ internal sealed class SyncTestEnvironment : IDisposable
         await dbContext.SaveChangesAsync();
     }
 
-    public Task<bool> SyncTransactions(bool force = false, CancellationToken cancellationToken = default) =>
+    public Task<SynchronizationResult> SyncTransactions(bool force = false,
+        CancellationToken cancellationToken = default) =>
         Run(dbContext => CreateTransactionSyncHandler(dbContext, CreateMetadataService(dbContext))
             .SynchronizeData(force, cancellationToken));
 
-    public Task<bool> SyncBankAccounts(Guid? accountId = null, bool force = false) =>
+    public Task<SynchronizationResult> SyncBankAccounts(Guid? accountId = null, bool force = false) =>
         Run(dbContext => CreateBankAccountSyncHandler(dbContext, CreateMetadataService(dbContext))
             .SynchronizeData(accountId, force));
 
-    public Task<bool> SyncAuthenticationRequests(Guid? requestId = null, bool force = false) =>
+    public Task<SynchronizationResult> SyncAuthenticationRequests(Guid? requestId = null, bool force = false) =>
         Run(dbContext => CreateAuthenticationRequestSyncHandler(dbContext, CreateMetadataService(dbContext))
             .SynchronizeData(requestId, force));
 
-    public Task<bool> SyncBankingInstitutions(bool force = false) =>
+    public Task<SynchronizationResult> SyncBankingInstitutions(bool force = false) =>
         Run(dbContext => CreateBankingInstitutionSyncHandler(dbContext, CreateMetadataService(dbContext))
             .SynchronizeData(force));
 
     /// <summary>
     /// Runs <paramref name="synchronize"/> with a <see cref="DataSynchronizer"/> that has its own context.
     /// </summary>
-    public Task<bool> Synchronize(Func<IDataSynchronizer, Task<bool>> synchronize) =>
+    public Task<SynchronizationSummary>
+        Synchronize(Func<IDataSynchronizer, Task<SynchronizationSummary>> synchronize) =>
         Run(dbContext => synchronize(CreateSynchronizer(dbContext)));
 
     public AuthenticationRequestRepository CreateAuthenticationRequestRepository(ApplicationDbContext dbContext) =>
@@ -110,7 +112,7 @@ internal sealed class SyncTestEnvironment : IDisposable
             CreateAuthenticationRequestSyncHandler(dbContext, metadataService),
             CreateBankAccountSyncHandler(dbContext, metadataService),
             CreateTransactionSyncHandler(dbContext, metadataService),
-            metadataService, Notifier, Time);
+            metadataService, Notifier, Time, NullLogger<DataSynchronizer>.Instance);
     }
 
     private TransactionSyncHandler CreateTransactionSyncHandler(ApplicationDbContext dbContext,
@@ -131,7 +133,7 @@ internal sealed class SyncTestEnvironment : IDisposable
         new(dbContext, CreateProviders(), metadataService, NullLogger<BankingInstitutionSyncHandler>.Instance);
 
     // Each sync gets its own context, like a request in the API, so assertions read what was saved
-    private async Task<bool> Run(Func<ApplicationDbContext, Task<bool>> sync)
+    private async Task<T> Run<T>(Func<ApplicationDbContext, Task<T>> sync)
     {
         await using var dbContext = CreateDbContext();
         return await sync(dbContext);

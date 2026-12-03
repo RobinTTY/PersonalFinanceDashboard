@@ -73,7 +73,9 @@ public class AuthenticationMutationResolvers
     public async Task<bool> SynchronizeAuthenticationRequestData(IDataSynchronizer synchronizer,
         CancellationToken cancellationToken)
     {
-        return await synchronizer.Synchronize(ThirdPartyDataType.AuthenticationRequests, forceThirdPartySync: true,
+        var summary = await synchronizer.Synchronize(ThirdPartyDataType.AuthenticationRequests,
+            forceThirdPartySync: true,
             cancellationToken);
+        return summary.Succeeded;
     }
 }

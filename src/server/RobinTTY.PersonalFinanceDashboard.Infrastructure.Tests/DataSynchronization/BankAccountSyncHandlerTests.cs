@@ -23,7 +23,7 @@ public sealed class BankAccountSyncHandlerTests : IDisposable
             TestData.Account(AccountId, currency: "EUR", balance: 10m)));
         _env.GoCardless.Respond(BalancesPath(AccountId), Balances(123.45m));
 
-        Assert.True(await _env.SyncBankAccounts());
+        Assert.True((await _env.SyncBankAccounts()).Succeeded);
 
         Assert.Equal(123.45m, (await GetAccount()).Balance);
         Assert.Equal(0, _env.GoCardless.RequestCount(DetailsPath(AccountId)));
@@ -38,7 +38,7 @@ public sealed class BankAccountSyncHandlerTests : IDisposable
         _env.GoCardless.Respond(AccountPath(AccountId), Account(AccountId, InstitutionId));
         _env.GoCardless.Respond(DetailsPath(AccountId), Details(AccountId, "EUR", "Giro account"));
 
-        Assert.True(await _env.SyncBankAccounts());
+        Assert.True((await _env.SyncBankAccounts()).Succeeded);
 
         var account = await GetAccount();
         Assert.Equal("EUR", account.Currency);
@@ -61,7 +61,7 @@ public sealed class BankAccountSyncHandlerTests : IDisposable
         _env.GoCardless.Respond(AccountPath(AccountId), Account(AccountId, InstitutionId));
         _env.GoCardless.Respond(DetailsPath(AccountId), Details(AccountId, "EUR", "Giro account"));
 
-        Assert.True(await _env.SyncBankAccounts());
+        Assert.True((await _env.SyncBankAccounts()).Succeeded);
 
         var account = await GetAccount();
         Assert.Equal("Household", account.Name);
@@ -78,7 +78,7 @@ public sealed class BankAccountSyncHandlerTests : IDisposable
             TestData.Request(Guid.NewGuid(), _env.UtcNow.AddDays(-1), account));
         _env.GoCardless.Respond(BalancesPath(AccountId), Balances(50m));
 
-        Assert.True(await _env.SyncBankAccounts());
+        Assert.True((await _env.SyncBankAccounts()).Succeeded);
 
         Assert.Equal(1, _env.GoCardless.RequestCount(BalancesPath(AccountId)));
     }
@@ -88,7 +88,7 @@ public sealed class BankAccountSyncHandlerTests : IDisposable
     {
         await _env.Seed(TestData.Request(Guid.NewGuid(), _env.UtcNow.AddDays(-91), TestData.Account(AccountId)));
 
-        Assert.True(await _env.SyncBankAccounts());
+        Assert.True((await _env.SyncBankAccounts()).Succeeded);
 
         Assert.Equal(0, _env.GoCardless.RequestCount(BalancesPath(AccountId)));
     }
@@ -124,7 +124,7 @@ public sealed class BankAccountSyncHandlerTests : IDisposable
         var account = TestData.ManualAccount();
         await _env.Seed(account);
 
-        Assert.True(await _env.SyncBankAccounts(account.Id, force: true));
+        Assert.True((await _env.SyncBankAccounts(account.Id, force: true)).Succeeded);
 
         Assert.Equal(0, _env.GoCardless.TotalRequestCount);
     }

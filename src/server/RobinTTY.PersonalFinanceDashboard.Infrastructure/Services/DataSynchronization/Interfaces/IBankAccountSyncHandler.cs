@@ -13,7 +13,8 @@ public interface IBankAccountSyncHandler
     /// accounts of authentication requests that currently grant access.</param>
     /// <param name="forceThirdPartySync">Whether to retrieve the data even if it isn't due.</param>
     /// <param name="cancellationToken">A token to signal cancellation.</param>
-    /// <returns><see langword="false"/> if the given bank account doesn't exist, <see langword="true"/> otherwise.</returns>
-    Task<bool> SynchronizeData(Guid? internalBankAccountId = null, bool forceThirdPartySync = false,
+    /// <returns>The outcome, with one retrieval per bank account. A single bank account that doesn't exist counts
+    /// as failed.</returns>
+    Task<SynchronizationResult> SynchronizeData(Guid? internalBankAccountId = null, bool forceThirdPartySync = false,
         CancellationToken cancellationToken = default);
 }

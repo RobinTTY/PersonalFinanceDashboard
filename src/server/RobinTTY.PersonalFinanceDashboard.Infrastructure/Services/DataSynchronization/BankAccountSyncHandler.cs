@@ -18,8 +18,8 @@ public class BankAccountSyncHandler(
     ILogger<BankAccountSyncHandler> logger) : IBankAccountSyncHandler
 {
     /// <inheritdoc />
-    public async Task<bool> SynchronizeData(Guid? internalBankAccountId = null, bool forceThirdPartySync = false,
-        CancellationToken cancellationToken = default)
+    public async Task<SynchronizationResult> SynchronizeData(Guid? internalBankAccountId = null,
+        bool forceThirdPartySync = false, CancellationToken cancellationToken = default)
     {
         if (internalBankAccountId.HasValue)
         {
@@ -28,25 +28,26 @@ public class BankAccountSyncHandler(
             if (bankAccount == null)
             {
                 logger.LogWarning("Bank account with id {BankAccountId} does not exist.", internalBankAccountId);
-                return false;
+                return SynchronizationResult.OneFailed;
             }
 
             // Accounts without a provider (e.g. manually created ones) aren't synchronized
-            if (providers.TryGet(bankAccount.Source, out var provider))
-                await SynchronizeBankAccounts(provider, [bankAccount], forceThirdPartySync, cancellationToken);
-
-            return true;
+            return providers.TryGet(bankAccount.Source, out var provider)
+                ? await SynchronizeBankAccounts(provider, [bankAccount], forceThirdPartySync, cancellationToken)
+                : SynchronizationResult.None;
         }
 
+        var result = SynchronizationResult.None;
         var accountsBySource = (await GetAccountsOfActiveAuthenticationRequests(cancellationToken))
             .GroupBy(account => account.Source);
         foreach (var accounts in accountsBySource)
         {
             if (providers.TryGet(accounts.Key, out var provider))
-                await SynchronizeBankAccounts(provider, accounts.ToList(), forceThirdPartySync, cancellationToken);
+                result += await SynchronizeBankAccounts(provider, accounts.ToList(), forceThirdPartySync,
+                    cancellationToken);
         }
 
-        return true;
+        return result;
     }
 
     /// <summary>
@@ -74,14 +75,14 @@ public class BankAccountSyncHandler(
     /// <param name="bankAccounts">The bank accounts to synchronize, if their data is stale.</param>
     /// <param name="forceSync">Indicates whether to force synchronization with the third party API.</param>
     /// <param name="cancellationToken">A token to signal cancellation.</param>
-    private async Task SynchronizeBankAccounts(IBankDataProvider provider,
-        IReadOnlyCollection<BankAccount> bankAccounts,
-        bool forceSync, CancellationToken cancellationToken)
+    private async Task<SynchronizationResult> SynchronizeBankAccounts(IBankDataProvider provider,
+        List<BankAccount> bankAccounts, bool forceSync, CancellationToken cancellationToken)
     {
         var accountsToFetch =
             await DetermineStaleBankAccounts(provider.Source, bankAccounts, forceSync, cancellationToken);
+        var skipped = bankAccounts.Count - accountsToFetch.Count;
         if (accountsToFetch.Count == 0)
-            return;
+            return new SynchronizationResult(Skipped: skipped);
 
         var accountIds = bankAccounts.ToDictionary(account => account.ExternalId!, account => account.Id);
         var fetchedBankAccounts = new List<BankAccount>();
@@ -108,6 +109,9 @@ public class BankAccountSyncHandler(
 
         logger.LogInformation("Synced {Count} bank accounts from {DataSource}", fetchedBankAccounts.Count,
             provider.Source);
+
+        return new SynchronizationResult(fetchedBankAccounts.Count, accountsToFetch.Count - fetchedBankAccounts.Count,
+            skipped);
     }
 
     /// <summary>

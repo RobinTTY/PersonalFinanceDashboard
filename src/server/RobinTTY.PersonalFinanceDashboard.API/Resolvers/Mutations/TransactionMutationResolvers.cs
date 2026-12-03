@@ -79,7 +79,8 @@ public class TransactionMutationResolvers
     public async Task<bool> SynchronizeTransactionData(IDataSynchronizer synchronizer,
         CancellationToken cancellationToken)
     {
-        return await synchronizer.Synchronize(ThirdPartyDataType.Transactions, forceThirdPartySync: true,
+        var summary = await synchronizer.Synchronize(ThirdPartyDataType.Transactions, forceThirdPartySync: true,
             cancellationToken);
+        return summary.Succeeded;
     }
 }

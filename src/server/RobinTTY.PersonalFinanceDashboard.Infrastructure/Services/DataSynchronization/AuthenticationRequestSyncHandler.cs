@@ -19,21 +19,22 @@ public class AuthenticationRequestSyncHandler(
     ILogger<AuthenticationRequestSyncHandler> logger) : IAuthenticationRequestSyncHandler
 {
     /// <inheritdoc />
-    public async Task<bool> SynchronizeData(Guid? authenticationRequestId = null, bool forceThirdPartySync = false,
-        CancellationToken cancellationToken = default)
+    public async Task<SynchronizationResult> SynchronizeData(Guid? authenticationRequestId = null,
+        bool forceThirdPartySync = false, CancellationToken cancellationToken = default)
     {
         if (authenticationRequestId.HasValue)
             return await SynchronizeAuthenticationRequest(authenticationRequestId.Value, forceThirdPartySync,
                 cancellationToken);
 
-        var success = true;
+        var result = SynchronizationResult.None;
         foreach (var provider in providers.All)
-            success &= await SynchronizeAllAuthenticationRequests(provider, forceThirdPartySync, cancellationToken);
+            result += await SynchronizeAllAuthenticationRequests(provider, forceThirdPartySync, cancellationToken);
 
-        return success;
+        return result;
     }
 
-    private async Task<bool> SynchronizeAuthenticationRequest(Guid authenticationRequestId, bool forceThirdPartySync,
+    private async Task<SynchronizationResult> SynchronizeAuthenticationRequest(Guid authenticationRequestId,
+        bool forceThirdPartySync,
         CancellationToken cancellationToken)
     {
         var authenticationRequest = await dbContext.AuthenticationRequests
@@ -41,32 +42,33 @@ public class AuthenticationRequestSyncHandler(
         if (authenticationRequest == null)
         {
             logger.LogWarning("Authentication request with id {Id} does not exist.", authenticationRequestId);
-            return false;
+            return SynchronizationResult.OneFailed;
         }
 
-        if (!providers.TryGet(authenticationRequest.Source, out var provider) ||
-            !await IsSynchronizationDue(provider.Source, forceThirdPartySync, cancellationToken))
-            return true;
+        if (!providers.TryGet(authenticationRequest.Source, out var provider))
+            return SynchronizationResult.None;
+        if (!await IsSynchronizationDue(provider.Source, forceThirdPartySync, cancellationToken))
+            return SynchronizationResult.OneSkipped;
 
         var response = await provider.GetAuthenticationRequest(authenticationRequest.ExternalId!, cancellationToken);
         if (!response.IsSuccessful)
         {
             LogFailure(provider.Source, response.Error);
-            return false;
+            return SynchronizationResult.OneFailed;
         }
 
         var numOfAddedAuthRequests =
             await AddOrUpdateAuthenticationRequests(provider.Source, [response.Result], cancellationToken);
         LogSynchronizationResults(provider.Source, 1, numOfAddedAuthRequests, 0);
 
-        return true;
+        return SynchronizationResult.OneRetrieved;
     }
 
-    private async Task<bool> SynchronizeAllAuthenticationRequests(IBankDataProvider provider,
+    private async Task<SynchronizationResult> SynchronizeAllAuthenticationRequests(IBankDataProvider provider,
         bool forceThirdPartySync, CancellationToken cancellationToken)
     {
         if (!await IsSynchronizationDue(provider.Source, forceThirdPartySync, cancellationToken))
-            return true;
+            return SynchronizationResult.OneSkipped;
 
         var response = await provider.GetAuthenticationRequests(cancellationToken);
         if (!response.IsSuccessful)
@@ -74,7 +76,7 @@ public class AuthenticationRequestSyncHandler(
             LogFailure(provider.Source, response.Error);
             await dataRetrievalMetadataService.RecordFailedRetrieval(provider.Source,
                 ThirdPartyDataType.AuthenticationRequests, null, response.Error, cancellationToken);
-            return false;
+            return SynchronizationResult.OneFailed;
         }
 
         var authenticationRequests = response.Result;
@@ -88,7 +90,7 @@ public class AuthenticationRequestSyncHandler(
         LogSynchronizationResults(provider.Source, authenticationRequests.Count, numOfAddedAuthRequests,
             numOfRemovedAuthRequests);
 
-        return true;
+        return SynchronizationResult.OneRetrieved;
     }
 
     private async Task<bool> IsSynchronizationDue(DataSource source, bool forceThirdPartySync,

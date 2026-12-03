@@ -13,8 +13,9 @@ public interface IDataSynchronizer
     /// </summary>
     /// <param name="forceThirdPartySync">Whether to retrieve the data even if it isn't due.</param>
     /// <param name="cancellationToken">A token to signal cancellation.</param>
-    /// <returns>Whether all data was synchronized successfully.</returns>
-    Task<bool> SynchronizeAll(bool forceThirdPartySync = false, CancellationToken cancellationToken = default);
+    /// <returns>The outcome per type of data.</returns>
+    Task<SynchronizationSummary> SynchronizeAll(bool forceThirdPartySync = false,
+        CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Synchronizes the data of one type that is due for retrieval.
@@ -22,8 +23,8 @@ public interface IDataSynchronizer
     /// <param name="dataType">The type of the data to synchronize.</param>
     /// <param name="forceThirdPartySync">Whether to retrieve the data even if it isn't due.</param>
     /// <param name="cancellationToken">A token to signal cancellation.</param>
-    /// <returns>Whether the data was synchronized successfully.</returns>
-    Task<bool> Synchronize(ThirdPartyDataType dataType, bool forceThirdPartySync = false,
+    /// <returns>The outcome.</returns>
+    Task<SynchronizationSummary> Synchronize(ThirdPartyDataType dataType, bool forceThirdPartySync = false,
         CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -33,7 +34,7 @@ public interface IDataSynchronizer
     /// </summary>
     /// <param name="authenticationRequestId">The id of the authentication request.</param>
     /// <param name="cancellationToken">A token to signal cancellation.</param>
-    /// <returns>Whether the authentication request was synchronized successfully.</returns>
-    Task<bool> RefreshAuthenticationRequest(Guid authenticationRequestId,
+    /// <returns>The outcome for the authentication request and its accounts.</returns>
+    Task<SynchronizationSummary> RefreshAuthenticationRequest(Guid authenticationRequestId,
         CancellationToken cancellationToken = default);
 }

@@ -37,8 +37,8 @@ public sealed class DataSynchronizationBackgroundService(
         {
             using var scope = scopeFactory.CreateScope();
             var synchronizer = scope.ServiceProvider.GetRequiredService<IDataSynchronizer>();
-            if (!await synchronizer.SynchronizeAll(cancellationToken: stoppingToken))
-                logger.LogWarning("Not all third-party data could be synchronized.");
+            // The synchronizer logs the outcome
+            await synchronizer.SynchronizeAll(cancellationToken: stoppingToken);
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {

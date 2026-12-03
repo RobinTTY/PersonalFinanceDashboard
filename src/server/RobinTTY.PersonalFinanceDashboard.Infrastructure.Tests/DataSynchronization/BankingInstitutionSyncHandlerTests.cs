@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using RobinTTY.PersonalFinanceDashboard.Core.Models;
+using RobinTTY.PersonalFinanceDashboard.Infrastructure.Services.DataSynchronization;
 using RobinTTY.PersonalFinanceDashboard.Infrastructure.Tests.TestUtilities;
 using RobinTTY.PersonalFinanceDashboard.TestUtilities;
 using static RobinTTY.PersonalFinanceDashboard.TestUtilities.GoCardlessJson;
@@ -17,7 +18,7 @@ public sealed class BankingInstitutionSyncHandlerTests : IDisposable
     {
         _env.GoCardless.Respond(InstitutionsPath, Institutions(("BANK_A", "Bank A"), ("BANK_B", "Bank B")));
 
-        Assert.True(await _env.SyncBankingInstitutions());
+        Assert.True((await _env.SyncBankingInstitutions()).Succeeded);
 
         Assert.Equal(["BANK_A", "BANK_B"], (await GetInstitutions()).Select(i => i.ExternalId).Order());
     }
@@ -54,7 +55,7 @@ public sealed class BankingInstitutionSyncHandlerTests : IDisposable
         await _env.Seed(TestData.Institution("BANK_A"), account);
         _env.GoCardless.Respond(InstitutionsPath, Institutions(("BANK_A", "Bank A")));
 
-        Assert.True(await _env.SyncBankingInstitutions());
+        Assert.True((await _env.SyncBankingInstitutions()).Succeeded);
 
         await using var dbContext = _env.CreateDbContext();
         var storedAccount = await dbContext.BankAccounts.Include(a => a.AssociatedInstitution).SingleAsync();
@@ -110,7 +111,7 @@ public sealed class BankingInstitutionSyncHandlerTests : IDisposable
         // No response is configured, so the request fails
         await _env.Seed(TestData.Institution("BANK_A"));
 
-        Assert.False(await _env.SyncBankingInstitutions());
+        Assert.Equal(SynchronizationResult.OneFailed, await _env.SyncBankingInstitutions());
 
         Assert.Single(await GetInstitutions());
     }

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using RobinTTY.PersonalFinanceDashboard.Core.Extensions;
 using RobinTTY.PersonalFinanceDashboard.Core.Models;
 using RobinTTY.PersonalFinanceDashboard.Infrastructure.Services.DataSynchronization.Interfaces;
@@ -16,7 +17,8 @@ public class DataSynchronizer(
     ITransactionSyncHandler transactionSyncHandler,
     ThirdPartyDataRetrievalMetadataService dataRetrievalMetadataService,
     IDataSynchronizationNotifier notifier,
-    TimeProvider timeProvider) : IDataSynchronizer
+    TimeProvider timeProvider,
+    ILogger<DataSynchronizer> logger) : IDataSynchronizer
 {
     // Authentication requests add the accounts whose details and transactions are retrieved afterward
     private static readonly ThirdPartyDataType[] SynchronizationOrder =
@@ -26,45 +28,47 @@ public class DataSynchronizer(
     ];
 
     /// <inheritdoc />
-    public Task<bool> SynchronizeAll(bool forceThirdPartySync = false, CancellationToken cancellationToken = default) =>
-        Run(async () =>
+    public Task<SynchronizationSummary> SynchronizeAll(bool forceThirdPartySync = false,
+        CancellationToken cancellationToken = default) =>
+        Run(async summary =>
         {
-            var success = true;
             foreach (var dataType in SynchronizationOrder)
-                success &= await SynchronizeDataType(dataType, forceThirdPartySync, cancellationToken);
-
-            return success;
+                summary.Add(dataType, await SynchronizeDataType(dataType, forceThirdPartySync, cancellationToken));
         }, cancellationToken);
 
     /// <inheritdoc />
-    public Task<bool> Synchronize(ThirdPartyDataType dataType, bool forceThirdPartySync = false,
+    public Task<SynchronizationSummary> Synchronize(ThirdPartyDataType dataType, bool forceThirdPartySync = false,
         CancellationToken cancellationToken = default) =>
-        Run(() => SynchronizeDataType(dataType, forceThirdPartySync, cancellationToken), cancellationToken);
+        Run(async summary =>
+                summary.Add(dataType, await SynchronizeDataType(dataType, forceThirdPartySync, cancellationToken)),
+            cancellationToken);
 
     /// <inheritdoc />
-    public Task<bool> RefreshAuthenticationRequest(Guid authenticationRequestId,
-        CancellationToken cancellationToken = default) => Run(async () =>
+    public Task<SynchronizationSummary> RefreshAuthenticationRequest(Guid authenticationRequestId,
+        CancellationToken cancellationToken = default) => Run(async summary =>
     {
-        if (!await authenticationRequestSyncHandler.SynchronizeData(authenticationRequestId, true,
-                cancellationToken))
-            return false;
+        var requestResult =
+            await authenticationRequestSyncHandler.SynchronizeData(authenticationRequestId, true, cancellationToken);
+        summary.Add(ThirdPartyDataType.AuthenticationRequests, requestResult);
+        if (!requestResult.Succeeded)
+            return;
 
         var request = await dbContext.AuthenticationRequests
             .Include(request => request.AssociatedAccounts)
             .SingleOrDefaultAsync(request => request.Id == authenticationRequestId, cancellationToken);
         if (request == null || !request.IsActive(timeProvider.GetUtcNow().UtcDateTime) ||
             request.AssociatedAccounts.Count == 0)
-            return true;
+            return;
 
         // So the accounts have their details and balances before the request is returned
         foreach (var accountId in request.AssociatedAccounts.Select(account => account.Id).ToList())
-            await bankAccountSyncHandler.SynchronizeData(accountId, cancellationToken: cancellationToken);
+            summary.Add(ThirdPartyDataType.BankAccounts,
+                await bankAccountSyncHandler.SynchronizeData(accountId, cancellationToken: cancellationToken));
 
         trigger.RequestSynchronization();
-        return true;
     }, cancellationToken);
 
-    private Task<bool> SynchronizeDataType(ThirdPartyDataType dataType, bool forceThirdPartySync,
+    private Task<SynchronizationResult> SynchronizeDataType(ThirdPartyDataType dataType, bool forceThirdPartySync,
         CancellationToken cancellationToken)
     {
         return dataType switch
@@ -83,20 +87,33 @@ public class DataSynchronizer(
         };
     }
 
-    private async Task<bool> Run(Func<Task<bool>> synchronize, CancellationToken cancellationToken)
+    private async Task<SynchronizationSummary> Run(Func<SynchronizationSummary, Task> synchronize,
+        CancellationToken cancellationToken)
     {
-        bool success;
+        var summary = new SynchronizationSummary();
         bool retrievedData;
         using (await synchronizationLock.Acquire(cancellationToken))
         {
             var recordedBefore = dataRetrievalMetadataService.RecordedRetrievals;
-            success = await synchronize();
+            await synchronize(summary);
             retrievedData = dataRetrievalMetadataService.RecordedRetrievals != recordedBefore;
         }
 
+        LogSummary(summary);
         if (retrievedData)
             await notifier.NotifyDataSynchronized();
 
-        return success;
+        return summary;
+    }
+
+    private void LogSummary(SynchronizationSummary summary)
+    {
+        if (!summary.Succeeded)
+            logger.LogWarning("Not all third-party data could be synchronized. {SynchronizationSummary}", summary);
+        // Most runs find nothing due, which would otherwise log every few minutes
+        else if (summary.Retrieved > 0)
+            logger.LogInformation("Synchronized third-party data. {SynchronizationSummary}", summary);
+        else
+            logger.LogDebug("No third-party data was due for synchronization. {SynchronizationSummary}", summary);
     }
 }

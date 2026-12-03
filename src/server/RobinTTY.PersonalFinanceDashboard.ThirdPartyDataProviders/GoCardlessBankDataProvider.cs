@@ -145,7 +145,8 @@ public class GoCardlessBankDataProvider(NordigenClient client, ILogger<GoCardles
         var accountDetailsResponse = accountDetailsTask != null ? await accountDetailsTask : null;
         var balanceResponse = await balanceTask;
 
-        var errors = ExtractAndLogErrors(accountId, includeMetadata, balanceResponse, generalAccountInfoResponse,
+        // The sync handler logs the returned error
+        var errors = ExtractErrors(includeMetadata, balanceResponse, generalAccountInfoResponse,
             accountDetailsResponse);
         if (errors.Count > 0)
         {
@@ -164,41 +165,25 @@ public class GoCardlessBankDataProvider(NordigenClient client, ILogger<GoCardles
         return ThirdPartyResponse<BankAccount>.Success(bankAccount);
     }
 
-    private List<string> ExtractAndLogErrors(Guid accountId, bool includeMetadata,
+    private static List<string> ExtractErrors(bool includeMetadata,
         NordigenApiResponse<List<Balance>, AccountsError> balanceResponse,
         NordigenApiResponse<NordigenApiClient.Models.Responses.BankAccount, BasicResponse>? generalAccountInfoResponse,
         NordigenApiResponse<BankAccountDetails, AccountsError>? accountDetailsResponse)
     {
         var errorMessages = new List<string>();
         if (!balanceResponse.IsSuccess)
-        {
-            var error = $"Summary: {balanceResponse.Error.Summary}, Details: {balanceResponse.Error.Detail}";
-
-            errorMessages.Add(error);
-            logger.LogWarning("Failed to retrieve balances for account {AccountId}: {Error}", accountId, error);
-        }
+            errorMessages.Add(
+                $"Balances: Summary: {balanceResponse.Error.Summary}, Details: {balanceResponse.Error.Detail}");
 
         if (includeMetadata)
         {
             if (generalAccountInfoResponse is { IsSuccess: false })
-            {
-                var error =
-                    $"Summary: {generalAccountInfoResponse.Error.Summary}, Details: {generalAccountInfoResponse.Error.Detail}";
-
-                errorMessages.Add(error);
-                logger.LogWarning("Failed to retrieve general account metadata for account {AccountId}: {Error}",
-                    accountId, error);
-            }
+                errorMessages.Add(
+                    $"Account: Summary: {generalAccountInfoResponse.Error.Summary}, Details: {generalAccountInfoResponse.Error.Detail}");
 
             if (accountDetailsResponse is { IsSuccess: false })
-            {
-                var error =
-                    $"Summary: {accountDetailsResponse.Error.Summary}, Details: {accountDetailsResponse.Error.Detail}";
-
-                errorMessages.Add(error);
-                logger.LogWarning("Failed to retrieve detailed account metadata for account {AccountId}: {Error}",
-                    accountId, error);
-            }
+                errorMessages.Add(
+                    $"Account details: Summary: {accountDetailsResponse.Error.Summary}, Details: {accountDetailsResponse.Error.Detail}");
         }
 
         return errorMessages;

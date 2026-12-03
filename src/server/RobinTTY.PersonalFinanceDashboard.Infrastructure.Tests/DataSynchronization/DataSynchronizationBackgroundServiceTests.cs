@@ -110,7 +110,7 @@ public sealed class DataSynchronizationBackgroundServiceTests : IAsyncDisposable
 
         public async Task WaitForRun() => await _runs.Reader.ReadAsync().AsTask().WaitAsync(Timeout);
 
-        public async Task<bool> SynchronizeAll(bool forceThirdPartySync = false,
+        public async Task<SynchronizationSummary> SynchronizeAll(bool forceThirdPartySync = false,
             CancellationToken cancellationToken = default)
         {
             _runs.Writer.TryWrite(true);
@@ -121,16 +121,16 @@ public sealed class DataSynchronizationBackgroundServiceTests : IAsyncDisposable
             }
 
             if (!ThrowOnNextRun)
-                return true;
+                return new SynchronizationSummary();
 
             ThrowOnNextRun = false;
             throw new InvalidOperationException("Synchronization failed");
         }
 
-        public Task<bool> Synchronize(ThirdPartyDataType dataType, bool forceThirdPartySync = false,
+        public Task<SynchronizationSummary> Synchronize(ThirdPartyDataType dataType, bool forceThirdPartySync = false,
             CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-        public Task<bool> RefreshAuthenticationRequest(Guid authenticationRequestId,
+        public Task<SynchronizationSummary> RefreshAuthenticationRequest(Guid authenticationRequestId,
             CancellationToken cancellationToken = default) => throw new NotSupportedException();
     }
 }

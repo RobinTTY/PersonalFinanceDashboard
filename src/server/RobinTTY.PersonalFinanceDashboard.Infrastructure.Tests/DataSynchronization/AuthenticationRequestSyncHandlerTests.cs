@@ -23,7 +23,7 @@ public sealed class AuthenticationRequestSyncHandlerTests : IDisposable
         _env.GoCardless.Respond(RequisitionsPath,
             Requisitions(Requisition(RequestId, "LN", _env.UtcNow.AddDays(-1), AccountId, OtherAccountId)));
 
-        Assert.True(await _env.SyncAuthenticationRequests());
+        Assert.True((await _env.SyncAuthenticationRequests()).Succeeded);
 
         var request = (await GetRequests()).Single();
         Assert.Equal(AuthenticationStatus.Active, request.Status);
@@ -41,7 +41,7 @@ public sealed class AuthenticationRequestSyncHandlerTests : IDisposable
             Requisition(RequestId, "LN", _env.UtcNow.AddDays(-1)),
             Requisition(OtherRequestId, "LN", _env.UtcNow.AddDays(-1))));
 
-        Assert.True(await _env.SyncAuthenticationRequests());
+        Assert.True((await _env.SyncAuthenticationRequests()).Succeeded);
 
         Assert.All(await GetRequests(),
             request => Assert.Equal("SANDBOXFINANCE_SFIN0000", request.Institution?.ExternalId));
@@ -53,7 +53,7 @@ public sealed class AuthenticationRequestSyncHandlerTests : IDisposable
         _env.GoCardless.Respond(RequisitionsPath,
             Requisitions(Requisition(RequestId, "LN", _env.UtcNow.AddDays(-1))));
 
-        Assert.True(await _env.SyncAuthenticationRequests());
+        Assert.True((await _env.SyncAuthenticationRequests()).Succeeded);
 
         Assert.Null((await GetRequests()).Single().Institution);
         await using var dbContext = _env.CreateDbContext();
@@ -67,7 +67,7 @@ public sealed class AuthenticationRequestSyncHandlerTests : IDisposable
         _env.GoCardless.Respond(RequisitionsPath,
             Requisitions(Requisition(RequestId, "EX", _env.UtcNow.AddDays(-100), AccountId)));
 
-        Assert.True(await _env.SyncAuthenticationRequests());
+        Assert.True((await _env.SyncAuthenticationRequests()).Succeeded);
 
         Assert.Empty((await GetRequests()).Single().AssociatedAccounts);
     }
@@ -79,7 +79,7 @@ public sealed class AuthenticationRequestSyncHandlerTests : IDisposable
             Requisition(RequestId, "LN", _env.UtcNow.AddDays(-30), AccountId),
             Requisition(OtherRequestId, "LN", _env.UtcNow.AddDays(-1), AccountId, OtherAccountId)));
 
-        Assert.True(await _env.SyncAuthenticationRequests());
+        Assert.True((await _env.SyncAuthenticationRequests()).Succeeded);
 
         await using var dbContext = _env.CreateDbContext();
         Assert.Equal(2, await dbContext.BankAccounts.CountAsync());
@@ -107,7 +107,7 @@ public sealed class AuthenticationRequestSyncHandlerTests : IDisposable
             Requisitions(Requisition(RequestId, "XY", _env.UtcNow.AddDays(-1)),
                 Requisition(OtherRequestId, "LN", _env.UtcNow.AddDays(-1))));
 
-        Assert.True(await _env.SyncAuthenticationRequests());
+        Assert.True((await _env.SyncAuthenticationRequests()).Succeeded);
 
         var requests = await GetRequests();
         Assert.Equal(AuthenticationStatus.Unknown, requests.Single(r => r.ExternalId == RequestId.ToString()).Status);

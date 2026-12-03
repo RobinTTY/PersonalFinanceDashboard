@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using RobinTTY.PersonalFinanceDashboard.Core.Models;
+using RobinTTY.PersonalFinanceDashboard.Infrastructure.Services.DataSynchronization;
 using RobinTTY.PersonalFinanceDashboard.Infrastructure.Tests.TestUtilities;
 using RobinTTY.PersonalFinanceDashboard.TestUtilities;
 using static RobinTTY.PersonalFinanceDashboard.TestUtilities.GoCardlessJson;
@@ -46,7 +47,7 @@ public sealed class DataSynchronizerTests : IDisposable
         var second = SynchronizeTransactions();
         releaseResponses();
 
-        Assert.All(await Task.WhenAll(first, second), Assert.True);
+        Assert.All(await Task.WhenAll(first, second), summary => Assert.True(summary.Succeeded));
         Assert.Equal(1, _env.GoCardless.RequestCount(TransactionsPath(AccountId)));
         await using var dbContext = _env.CreateDbContext();
         Assert.Single(await dbContext.Transactions.ToListAsync());
@@ -95,7 +96,8 @@ public sealed class DataSynchronizerTests : IDisposable
             RequisitionJson(RequestId, "LN", _env.UtcNow.AddDays(-1), AccountId));
         _env.GoCardless.Respond(BalancesPath(AccountId), Balances(42m));
 
-        Assert.True(await _env.Synchronize(synchronizer => synchronizer.RefreshAuthenticationRequest(requestId)));
+        Assert.True((await _env.Synchronize(synchronizer => synchronizer.RefreshAuthenticationRequest(requestId)))
+            .Succeeded);
 
         Assert.Equal(1, _env.GoCardless.RequestCount(BalancesPath(AccountId)));
         Assert.Equal(0, _env.GoCardless.RequestCount(TransactionsPath(AccountId)));
@@ -126,6 +128,24 @@ public sealed class DataSynchronizerTests : IDisposable
     }
 
     [Fact]
+    public async Task SynchronizeAll_FailedTransactionsOfAnAccount_AreReportedAsFailed()
+    {
+        await SeedActiveRequest();
+        _env.GoCardless.Respond(RequisitionsPath,
+            Requisitions(Requisition(RequestId, "LN", _env.UtcNow.AddDays(-1), AccountId)));
+        _env.GoCardless.Respond(AccountPath(AccountId), Account(AccountId, "SANDBOXFINANCE_SFIN0000"));
+        _env.GoCardless.Respond(DetailsPath(AccountId), Details(AccountId, "EUR", "Giro account"));
+        _env.GoCardless.Respond(BalancesPath(AccountId), Balances(42m));
+        // No transactions are configured, so their request fails
+
+        var summary = await _env.Synchronize(synchronizer => synchronizer.SynchronizeAll());
+
+        Assert.False(summary.Succeeded);
+        Assert.Equal(SynchronizationResult.OneRetrieved, summary.Results[ThirdPartyDataType.BankAccounts]);
+        Assert.Equal(SynchronizationResult.OneFailed, summary.Results[ThirdPartyDataType.Transactions]);
+    }
+
+    [Fact]
     public async Task CancelledSynchronization_StopsWithoutRecordingAFailedRetrieval()
     {
         await SeedActiveRequest();
@@ -149,7 +169,7 @@ public sealed class DataSynchronizerTests : IDisposable
         Assert.Equal(0, _env.Notifier.Count);
     }
 
-    private Task<bool> SynchronizeTransactions() =>
+    private Task<SynchronizationSummary> SynchronizeTransactions() =>
         _env.Synchronize(synchronizer => synchronizer.Synchronize(ThirdPartyDataType.Transactions));
 
     private async Task<Guid> SeedActiveRequest()

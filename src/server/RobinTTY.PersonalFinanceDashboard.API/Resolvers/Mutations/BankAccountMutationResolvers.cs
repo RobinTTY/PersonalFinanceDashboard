@@ -84,7 +84,8 @@ public class BankAccountMutationResolvers
     public async Task<bool> SynchronizeBankAccountData(IDataSynchronizer synchronizer,
         CancellationToken cancellationToken)
     {
-        return await synchronizer.Synchronize(ThirdPartyDataType.BankAccounts, forceThirdPartySync: true,
+        var summary = await synchronizer.Synchronize(ThirdPartyDataType.BankAccounts, forceThirdPartySync: true,
             cancellationToken);
+        return summary.Succeeded;
     }
 }

@@ -12,6 +12,7 @@ public interface ITransactionSyncHandler
     /// </summary>
     /// <param name="forceThirdPartySync">Whether to retrieve the data even if it isn't due.</param>
     /// <param name="cancellationToken">A token to signal cancellation.</param>
-    /// <returns>Always <see langword="true"/>, as failures are handled per account.</returns>
-    Task<bool> SynchronizeData(bool forceThirdPartySync = false, CancellationToken cancellationToken = default);
+    /// <returns>The outcome, with one retrieval per bank account.</returns>
+    Task<SynchronizationResult> SynchronizeData(bool forceThirdPartySync = false,
+        CancellationToken cancellationToken = default);
 }
