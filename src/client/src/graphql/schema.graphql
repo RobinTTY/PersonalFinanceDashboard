@@ -403,15 +403,22 @@ type SynchronizeTransactionDataPayload {
 }
 
 type Transaction {
+  """
+  The other party of the transaction: the payee of outgoing and the payer of incoming transactions. If it has
+  no name, the description, since card payments often only name the merchant there.
+  """
+  counterparty: String
+  amount: Decimal!
+  payer: String
+  payee: String
+  description: String
   bankTransactionId: String
   status: TransactionStatus!
   bookingDate: DateTime
   valueDate: DateTime
   date: DateTime
-  payer: String
-  payee: String
-  description: String
-  amount: Decimal!
+  payerIban: String
+  payeeIban: String
   currency: String!
   category: String
   notes: String
@@ -769,6 +776,8 @@ input TransactionFilterInput {
   date: DateTimeOperationFilterInput
   payer: StringOperationFilterInput
   payee: StringOperationFilterInput
+  payerIban: StringOperationFilterInput
+  payeeIban: StringOperationFilterInput
   description: StringOperationFilterInput
   amount: DecimalOperationFilterInput
   currency: StringOperationFilterInput

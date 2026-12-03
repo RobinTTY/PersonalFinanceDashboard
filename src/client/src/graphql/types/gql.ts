@@ -18,7 +18,7 @@ type Documents = {
   '\n  fragment BankAccountDetails on BankAccount {\n    id\n    iban\n    name\n    description\n    accountType\n    balance\n    currency\n    ownerName\n    includeInAnalytics\n    associatedInstitution {\n      name\n      bic\n      logoUri\n    }\n  }\n': typeof types.BankAccountDetailsFragmentDoc;
   '\n  fragment BankAccountSummary on BankAccount {\n    id\n    iban\n    name\n    balance\n    currency\n    includeInAnalytics\n    associatedInstitution {\n      name\n      logoUri\n    }\n    syncStatus {\n      ...SyncStatusFields\n    }\n  }\n': typeof types.BankAccountSummaryFragmentDoc;
   '\n  fragment SyncStatusFields on SyncStatus {\n    state\n    lastSuccessfulSync\n    lastError\n    nextRetry\n  }\n': typeof types.SyncStatusFieldsFragmentDoc;
-  '\n  fragment Transaction on Transaction {\n    id\n    date\n    amount\n    payer\n    payee\n    description\n    currency\n    status\n  }\n': typeof types.TransactionFragmentDoc;
+  '\n  fragment Transaction on Transaction {\n    id\n    date\n    amount\n    counterparty\n    currency\n    status\n  }\n': typeof types.TransactionFragmentDoc;
   '\n  mutation CreateAuthenticationRequest($institutionId: UUID!, $redirectUri: String!) {\n    createAuthenticationRequest(\n      input: { institutionId: $institutionId, redirectUri: $redirectUri }\n    ) {\n      authenticationRequest {\n        id\n        externalId\n        associatedAccounts {\n          id\n        }\n        status\n        authenticationLink\n      }\n      errors {\n        ... on Error {\n          message\n        }\n      }\n    }\n  }\n': typeof types.CreateAuthenticationRequestDocument;
   '\n  mutation DeleteAuthenticationRequest($authenticationId: UUID!) {\n    deleteAuthenticationRequest(input: { authenticationId: $authenticationId }) {\n      deleteResponse {\n        deletedId\n      }\n      errors {\n        ... on Error {\n          message\n        }\n      }\n    }\n  }\n': typeof types.DeleteAuthenticationRequestDocument;
   '\n  mutation SetBankAccountIncludeInAnalytics($bankAccountId: UUID!, $includeInAnalytics: Boolean!) {\n    setBankAccountIncludeInAnalytics(\n      input: { bankAccountId: $bankAccountId, includeInAnalytics: $includeInAnalytics }\n    ) {\n      bankAccount {\n        id\n        includeInAnalytics\n      }\n      errors {\n        ... on Error {\n          message\n        }\n      }\n    }\n  }\n': typeof types.SetBankAccountIncludeInAnalyticsDocument;
@@ -43,7 +43,7 @@ const documents: Documents = {
     types.BankAccountSummaryFragmentDoc,
   '\n  fragment SyncStatusFields on SyncStatus {\n    state\n    lastSuccessfulSync\n    lastError\n    nextRetry\n  }\n':
     types.SyncStatusFieldsFragmentDoc,
-  '\n  fragment Transaction on Transaction {\n    id\n    date\n    amount\n    payer\n    payee\n    description\n    currency\n    status\n  }\n':
+  '\n  fragment Transaction on Transaction {\n    id\n    date\n    amount\n    counterparty\n    currency\n    status\n  }\n':
     types.TransactionFragmentDoc,
   '\n  mutation CreateAuthenticationRequest($institutionId: UUID!, $redirectUri: String!) {\n    createAuthenticationRequest(\n      input: { institutionId: $institutionId, redirectUri: $redirectUri }\n    ) {\n      authenticationRequest {\n        id\n        externalId\n        associatedAccounts {\n          id\n        }\n        status\n        authenticationLink\n      }\n      errors {\n        ... on Error {\n          message\n        }\n      }\n    }\n  }\n':
     types.CreateAuthenticationRequestDocument,
@@ -117,8 +117,8 @@ export function graphql(
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(
-  source: '\n  fragment Transaction on Transaction {\n    id\n    date\n    amount\n    payer\n    payee\n    description\n    currency\n    status\n  }\n'
-): (typeof documents)['\n  fragment Transaction on Transaction {\n    id\n    date\n    amount\n    payer\n    payee\n    description\n    currency\n    status\n  }\n'];
+  source: '\n  fragment Transaction on Transaction {\n    id\n    date\n    amount\n    counterparty\n    currency\n    status\n  }\n'
+): (typeof documents)['\n  fragment Transaction on Transaction {\n    id\n    date\n    amount\n    counterparty\n    currency\n    status\n  }\n'];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

@@ -5,9 +5,7 @@ export const Transaction = graphql(`
     id
     date
     amount
-    payer
-    payee
-    description
+    counterparty
     currency
     status
   }

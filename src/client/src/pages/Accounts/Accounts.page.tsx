@@ -217,11 +217,7 @@ export function AccountsPage() {
                   <Text size="sm">{formatDate(transaction.date)}</Text>
                   <Group gap="xs" wrap="nowrap" miw={0}>
                     <Text size="sm" truncate>
-                      {/* Show the counterparty: who was paid for outgoing, who paid for incoming. Card
-                          payments often only name the merchant in the description. */}
-                      {(transaction.amount < 0 ? transaction.payee : transaction.payer) ??
-                        transaction.description ??
-                        '—'}
+                      {transaction.counterparty ?? '—'}
                     </Text>
                     {transaction.status === TransactionStatus.Pending && (
                       <Badge size="xs" variant="light" color="gray" style={{ flexShrink: 0 }}>

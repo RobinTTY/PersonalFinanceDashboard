@@ -200,7 +200,7 @@ public class TransactionSyncHandler(
                 .Where(booked => booked.Amount == pending.Amount && booked.Currency == pending.Currency &&
                                  DaysApart(pendingDate, booked.ValueDate ?? booked.BookingDate) <=
                                  MaxBookingDelay.TotalDays)
-                .OrderByDescending(booked => Counterparty(booked) == Counterparty(pending))
+                .OrderByDescending(booked => CounterpartyKey(booked) == CounterpartyKey(pending))
                 .ThenBy(booked => DaysApart(pendingDate, booked.ValueDate ?? booked.BookingDate))
                 .FirstOrDefault();
             if (booked == null)
@@ -215,6 +215,6 @@ public class TransactionSyncHandler(
     private static double DaysApart(DateTime? first, DateTime? second) =>
         first is { } a && second is { } b ? Math.Abs((a - b).TotalDays) : double.MaxValue;
 
-    private static string? Counterparty(Transaction transaction) =>
-        (transaction.Amount < 0 ? transaction.Payee : transaction.Payer)?.Trim().ToUpperInvariant();
+    private static string? CounterpartyKey(Transaction transaction) =>
+        transaction.GetCounterparty()?.ToUpperInvariant();
 }

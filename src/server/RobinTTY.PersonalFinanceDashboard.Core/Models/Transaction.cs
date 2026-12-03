@@ -44,9 +44,20 @@ public class Transaction : SourcedEntity
     public string? Payee { get; set; }
 
     /// <summary>
+    /// The IBAN of the account of the party which owes the money, if the bank provides it.
+    /// </summary>
+    public string? PayerIban { get; set; }
+
+    /// <summary>
+    /// The IBAN of the account of the party which is owed the money, if the bank provides it.
+    /// </summary>
+    public string? PayeeIban { get; set; }
+
+    /// <summary>
     /// What the transaction is for, e.g. the reference of a transfer or the details of a card payment.
     /// </summary>
     public string? Description { get; set; }
+
 
     /// <summary>
     /// The amount being transacted.
@@ -98,11 +109,15 @@ public class Transaction : SourcedEntity
     /// <param name="status">Whether the transaction was already posted to the account.</param>
     /// <param name="bookingDate">Date at which the transaction was posted to the account.</param>
     /// <param name="description">What the transaction is for.</param>
+    /// <param name="payerIban">The IBAN of the account of the party which owes the money.</param>
+    /// <param name="payeeIban">The IBAN of the account of the party which is owed the money.</param>
     public Transaction(DataSource source, string? externalId, string? bankTransactionId, DateTime? valueDate,
         string? payer, string? payee, decimal amount, string currency, string? category, string? notes,
         BankAccount? bankAccount, TransactionStatus status = TransactionStatus.Booked, DateTime? bookingDate = null,
-        string? description = null) : base(source, externalId)
+        string? description = null, string? payerIban = null, string? payeeIban = null) : base(source, externalId)
     {
+        PayerIban = payerIban;
+        PayeeIban = payeeIban;
         BankTransactionId = bankTransactionId;
         Status = status;
         BookingDate = bookingDate;
@@ -127,7 +142,7 @@ public class Transaction : SourcedEntity
         return new Transaction(transaction.Source, transaction.ExternalId, transaction.BankTransactionId,
             transaction.ValueDate, transaction.Payer, transaction.Payee, transaction.Amount, transaction.Currency,
             transaction.Category, transaction.Notes, null, transaction.Status, transaction.BookingDate,
-            transaction.Description);
+            transaction.Description, transaction.PayerIban, transaction.PayeeIban);
     }
 
     /// <summary>
@@ -144,6 +159,8 @@ public class Transaction : SourcedEntity
         ValueDate = transaction.ValueDate;
         Payer = transaction.Payer;
         Payee = transaction.Payee;
+        PayerIban = transaction.PayerIban;
+        PayeeIban = transaction.PayeeIban;
         Description = transaction.Description;
         Amount = transaction.Amount;
         Currency = transaction.Currency;

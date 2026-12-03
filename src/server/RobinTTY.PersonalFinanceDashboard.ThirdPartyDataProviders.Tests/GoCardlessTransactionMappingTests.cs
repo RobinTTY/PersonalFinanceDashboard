@@ -134,6 +134,21 @@ public class GoCardlessTransactionMappingTests
     }
 
     [Fact]
+    public void AccountsOfBothParties_AreMappedToTheirIbans()
+    {
+        var transaction = CreateTransaction(configure: json =>
+        {
+            json["debtorAccount"] = new JsonObject { ["iban"] = "DE89370400440532013000" };
+            json["creditorAccount"] = new JsonObject { ["iban"] = "DE02120300000000202051" };
+        });
+
+        var mapped = MapBooked(transaction).Single();
+
+        Assert.Equal("DE89370400440532013000", mapped.PayerIban);
+        Assert.Equal("DE02120300000000202051", mapped.PayeeIban);
+    }
+
+    [Fact]
     public void DescriptionLines_AreUsedWithoutUnstructuredDescription()
     {
         var transaction = CreateTransaction(configure: json =>

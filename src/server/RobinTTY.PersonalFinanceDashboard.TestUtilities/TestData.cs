@@ -26,7 +26,9 @@ public static class TestData
 
     public static Transaction Transaction(Guid externalId, BankAccount account, decimal amount,
         string? category = null, string? notes = null, DateTime? valueDate = null,
-        TransactionStatus status = TransactionStatus.Booked, string? payee = null, string currency = "EUR") =>
+        TransactionStatus status = TransactionStatus.Booked, string? payee = null, string currency = "EUR",
+        string? description = null, string? payeeIban = null) =>
         new(DataSource.GoCardless, externalId.ToExternalId(), $"bank-{externalId}",
-            valueDate ?? new DateTime(2026, 11, 10), null, payee, amount, currency, category, notes, account, status);
+            valueDate ?? new DateTime(2026, 11, 10), null, payee, amount, currency, category, notes, account, status,
+            description: description, payeeIban: payeeIban);
 }

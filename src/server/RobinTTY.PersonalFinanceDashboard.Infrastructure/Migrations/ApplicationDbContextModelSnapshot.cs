@@ -289,7 +289,13 @@ namespace RobinTTY.PersonalFinanceDashboard.Infrastructure.Migrations
                     b.Property<string>("Payee")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("PayeeIban")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Payer")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PayerIban")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Source")

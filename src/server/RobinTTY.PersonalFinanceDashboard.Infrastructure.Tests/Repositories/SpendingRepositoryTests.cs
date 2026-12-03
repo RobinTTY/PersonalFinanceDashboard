@@ -48,6 +48,39 @@ public sealed class SpendingRepositoryTests : IDisposable
     }
 
     [Fact]
+    public async Task GetSpendingByPayee_TransactionsWithoutPayee_AreGroupedByTheirDescription()
+    {
+        var account = TestData.Account(Guid.NewGuid());
+        Add(account, -10m, null, description: "Card payment IKEA");
+        Add(account, -15m, "  ", description: " card payment ikea");
+        Add(account, -30m, "REWE", description: "Card payment REWE");
+        await _env.Seed(account);
+
+        var spending = Assert.Single(await GetSpendingByPayee());
+
+        Assert.Equal([("REWE", 30m, 1), ("Card payment IKEA", 25m, 2)], spending.Payees.Select(Payee));
+    }
+
+    [Fact]
+    public async Task GetSpendingByPayee_LeavesOutTransfersToOwnAccounts()
+    {
+        var account = TestData.Account(Guid.NewGuid());
+        Add(account, -500m, "Savings", payeeIban: "de89370400440532013000");
+        Add(account, -800m, "Landlord", payeeIban: "DE02120300000000202051");
+        Add(account, -20m, "REWE");
+        // Transfers to accounts left out of analytics aren't spending either
+        var savings = TestData.Account(Guid.NewGuid());
+        savings.Iban = "DE89 3704 0044 0532 0130 00";
+        savings.IncludeInAnalytics = false;
+        await _env.Seed(account, savings);
+
+        var spending = Assert.Single(await GetSpendingByPayee());
+
+        Assert.Equal(820m, spending.Total);
+        Assert.Equal(["Landlord", "REWE"], spending.Payees.Select(payee => payee.Payee));
+    }
+
+    [Fact]
     public async Task GetSpendingByPayee_OnlyIncludesBookedTransactionsOfTheDaysAndAccountsInAnalytics()
     {
         var account = TestData.Account(Guid.NewGuid());
@@ -129,6 +162,20 @@ public sealed class SpendingRepositoryTests : IDisposable
         Assert.Equal([-10m, -20m], transactions.Select(transaction => transaction.Amount).Order().Reverse());
     }
 
+    [Fact]
+    public async Task GetPayeeTransactions_LeavesOutTransfersToOwnAccounts()
+    {
+        var account = TestData.Account(Guid.NewGuid());
+        account.Iban = "DE89370400440532013000";
+        Add(account, -10m, "Jane Doe", payeeIban: "DE89370400440532013000");
+        Add(account, -20m, "Jane Doe", payeeIban: "DE02120300000000202051");
+        await _env.Seed(account);
+
+        var transactions = await GetPayeeTransactions("Jane Doe");
+
+        Assert.Equal([-20m], transactions.Select(transaction => transaction.Amount));
+    }
+
     private async Task<List<Transaction>> GetPayeeTransactions(string? payee)
     {
         await using var dbContext = _env.CreateDbContext();
@@ -144,9 +191,11 @@ public sealed class SpendingRepositoryTests : IDisposable
     }
 
     private static void Add(BankAccount account, decimal amount, string? payee, DateTime? valueDate = null,
-        TransactionStatus status = TransactionStatus.Booked, string currency = "EUR") =>
+        TransactionStatus status = TransactionStatus.Booked, string currency = "EUR", string? description = null,
+        string? payeeIban = null) =>
         account.Transactions.Add(TestData.Transaction(Guid.NewGuid(), account, amount,
-            valueDate: valueDate ?? new DateTime(2026, 11, 10), status: status, payee: payee, currency: currency));
+            valueDate: valueDate ?? new DateTime(2026, 11, 10), status: status, payee: payee, currency: currency,
+            description: description, payeeIban: payeeIban));
 
     private static (string? Payee, decimal Amount, int TransactionCount) Payee(PayeeSpending payee) =>
         (payee.Payee, payee.Amount, payee.TransactionCount);

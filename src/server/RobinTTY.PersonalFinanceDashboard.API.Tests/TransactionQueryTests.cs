@@ -92,6 +92,29 @@ public class TransactionQueryTests(ApiFactory factory) : IClassFixture<ApiFactor
     }
 
     [Fact]
+    public async Task TransactionsByAccountId_CounterpartyIsDerivedEvenIfItsFieldsAreNotSelected()
+    {
+        var account = TestData.ManualAccount();
+        var incoming = TestData.Transaction(Guid.NewGuid(), account, 30m, valueDate: new DateTime(2026, 11, 12),
+            payee: "Me");
+        incoming.Payer = "Employer";
+        account.Transactions.AddRange(incoming,
+            TestData.Transaction(Guid.NewGuid(), account, -10m, valueDate: new DateTime(2026, 11, 11),
+                payee: " REWE ", description: "Groceries"),
+            TestData.Transaction(Guid.NewGuid(), account, -20m, valueDate: new DateTime(2026, 11, 10),
+                description: "Card payment IKEA"),
+            TestData.Transaction(Guid.NewGuid(), account, -40m, valueDate: new DateTime(2026, 11, 9)));
+        await factory.Seed(account);
+
+        var page = (await _client.PostGraphQl(
+            "query($id: UUID!) { transactionsByAccountId(accountId: $id, first: 10) { nodes { counterparty } } }",
+            new { id = account.Id })).Data("transactionsByAccountId");
+
+        Assert.Equal(["Employer", "REWE", "Card payment IKEA", null],
+            page.GetProperty("nodes").EnumerateArray().Select(node => node.GetProperty("counterparty").GetString()));
+    }
+
+    [Fact]
     public async Task Transactions_ArePagedNewestFirstAndIncludeTheirAccount()
     {
         // Newer than the transactions of the other tests, so they make up the first page

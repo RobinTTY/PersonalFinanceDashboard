@@ -188,7 +188,8 @@ public static class GoCardlessTypeExtensions
                     payee: transaction.CreditorName, transaction.TransactionAmount.Amount,
                     transaction.TransactionAmount.Currency, category: null, notes: null,
                     new BankAccount(DataSource.GoCardless, goCardlessAccountId.ToExternalId()), entry.Status,
-                    transaction.BookingDateTime ?? transaction.BookingDate, GetDescription(transaction));
+                    transaction.BookingDateTime ?? transaction.BookingDate, GetDescription(transaction),
+                    transaction.DebtorAccount?.Iban, transaction.CreditorAccount?.Iban);
             }).ToList();
     }
 
