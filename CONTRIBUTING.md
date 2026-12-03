@@ -18,7 +18,7 @@ The [README](./README.md) explains how to set up and run the project. These are 
 ## Server
 
 - Formatting follows the JetBrains "Reformat Code" profile and `.editorconfig`. Run the formatter command from the
-  README, or enable the pre-push hook.
+  README, or enable the Git hooks.
 - Release builds treat warnings as errors.
 - Use the injected `TimeProvider` instead of `DateTime.UtcNow`, so tests control the clock.
 - Pass the `CancellationToken` of a request or synchronization down to the database and data provider calls.
@@ -40,8 +40,8 @@ The [README](./README.md) explains how to set up and run the project. These are 
   wrapping content in extra styled elements.
 - The types in `src/graphql/types` are generated, don't edit them by hand. After changing the server's schema,
   export it (`npm run graphql-schema-export`), then regenerate the types (`npm run graphql-types-generate`), which
-  is also needed after changing a query. CI fails if either is out of date, the pre-push hook checks it before
-  pushing.
+  is also needed after changing a query. CI fails if either is out of date, the pre-commit hook updates both and
+  adds them to the commit.
 - Declare queries, mutations and fragments with `graphql()` from `@graphql-types/gql`. The returned document is
   typed with its result and variables once the types are regenerated. Fragments are spread by name, without
   interpolating them.

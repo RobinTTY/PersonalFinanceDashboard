@@ -1,0 +1,81 @@
+#!/bin/sh
+# Adds the changes CI would otherwise ask for to the commit that needs them:
+# - Formats the staged server files with Rider's formatter.
+# - Exports the GraphQL schema and regenerates the client's types, if the server or the client's queries are staged.
+# The pre-push hook checks the pushed commits once more, e.g. for commits made with --no-verify.
+# Enable it once per clone with: git config core.hooksPath .githooks
+# Skip it for a single commit with: git commit --no-verify
+
+# The generated files, which the hook stages itself
+generated="src/client/src/graphql/schema.graphql src/client/src/graphql/types"
+schema_sources="src/server global.json src/client/src/graphql src/client/package-lock.json"
+
+# Whether the commit changes one of the given paths
+staged() {
+  [ -n "$(git diff --cached --name-only -- "$@")" ]
+}
+
+# Whether the given paths have changes that aren't staged, which the generated files would include
+unstaged() {
+  [ -n "$(git diff --name-only -- "$@" 2>/dev/null)$(git ls-files --others --exclude-standard -- "$@")" ]
+}
+
+format_server() {
+  files=$(git diff --cached --name-only --diff-filter=ACMR -- src/server)
+  [ -n "$files" ] || return 0
+
+  # Formatting a partly staged file and staging it again would add its unstaged changes to the commit
+  include=""
+  for file in $files; do
+    if git diff --quiet -- "$file" 2>/dev/null; then
+      include="$include${include:+;}${file#src/server/}"
+    else
+      echo "Not formatting $file, as it has unstaged changes. The pre-push hook checks it again." >&2
+    fi
+  done
+  [ -n "$include" ] || return 0
+
+  echo "Formatting the staged server files..."
+  (
+    cd src/server &&
+      dotnet tool restore >/dev/null &&
+      dotnet jb cleanupcode RobinTTY.PersonalFinanceDashboard.sln --profile="Built-in: Reformat Code" --no-build \
+        --include="$include" --verbosity=ERROR
+  ) || exit 1
+
+  for file in $files; do
+    git diff --quiet -- "$file" 2>/dev/null || git add -- "$file" 2>/dev/null || exit 1
+  done
+}
+
+update_schema() {
+  staged $schema_sources || return 0
+
+  # Pathspecs excluding the generated files from the sources
+  exclusions=$(for path in $generated; do printf ':(exclude)%s ' "$path"; done)
+  # shellcheck disable=SC2086
+  if unstaged $schema_sources $exclusions; then
+    echo "The GraphQL schema can't be updated for this commit, as the server or the client's queries have unstaged" \
+      "changes, which it would include:" >&2
+    # shellcheck disable=SC2086
+    {
+      git diff --name-only -- $schema_sources $exclusions 2>/dev/null
+      git ls-files --others --exclude-standard -- $schema_sources $exclusions
+    } | sed 's/^/  /' >&2
+    echo "Stage or stash them, or commit with --no-verify and let the pre-push hook check the schema." >&2
+    exit 1
+  fi
+
+  echo "Exporting the GraphQL schema and generating the client's types..."
+  (
+    cd src/client &&
+      npm run --silent graphql-schema-export >/dev/null &&
+      npm run --silent graphql-types-generate >/dev/null
+  ) || exit 1
+
+  # shellcheck disable=SC2086
+  git add -- $generated 2>/dev/null || exit 1
+}
+
+format_server
+update_schema

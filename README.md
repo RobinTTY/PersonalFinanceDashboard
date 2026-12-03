@@ -98,8 +98,12 @@ These are the checks CI runs:
 | Client types | `npm run typecheck` |
 | Schema and generated types up to date | `npm run graphql-schema-export`, `npm run graphql-types-generate`, then no changes in `git diff` |
 
-A pre-push hook runs the checks CI would otherwise fail on before pushing: it formats the server code, exports the
-GraphQL schema and regenerates the client's types, and stops the push if that changed anything. Enable it once with
-`git config core.hooksPath .githooks`.
+Git hooks take care of the checks CI would otherwise fail on. Enable them once with
+`git config core.hooksPath .githooks`:
+
+- The pre-commit hook formats the staged server files, exports the GraphQL schema and regenerates the client's types,
+  and adds the changes to the commit. It stops if the server or the client's queries have unstaged changes, which
+  the schema would include. Stage or stash them, or skip the hook with `git commit --no-verify`.
+- The pre-push hook runs the same checks on the pushed commits, and stops the push if they changed anything.
 
 See [CONTRIBUTING.md](./CONTRIBUTING.md) for the conventions of the code base.

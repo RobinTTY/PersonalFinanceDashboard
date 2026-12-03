@@ -6,6 +6,11 @@ export const DeleteAuthenticationRequest = graphql(`
       deleteResponse {
         deletedId
       }
+      errors {
+        ... on Error {
+          message
+        }
+      }
     }
   }
 `);
