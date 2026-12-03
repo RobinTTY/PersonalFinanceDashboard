@@ -49,6 +49,7 @@ export function IncludeInAnalyticsSwitch({
             id: accountId,
             includeInAnalytics: nextValue,
           },
+          errors: null,
         },
       },
       // The optimistic update is rolled back and the error link shows a notification

@@ -20,9 +20,22 @@ internal static class GraphQlClient
     public static JsonElement Data(this JsonElement response, params string[] path) =>
         path.Aggregate(response.GetProperty("data"), (element, name) => element.GetProperty(name));
 
-    public static string? ErrorCode(this JsonElement response) =>
-        response.GetProperty("errors")[0].GetProperty("extensions").GetProperty("code").GetString();
+    /// <summary>
+    /// The type of the first error in the payload of the mutation, which has to select
+    /// <c>errors { __typename ... on Error { message } }</c>.
+    /// </summary>
+    public static string? MutationError(this JsonElement response) =>
+        FirstPayloadError(response).GetProperty("__typename").GetString();
 
-    public static string? ErrorMessage(this JsonElement response) =>
-        response.GetProperty("errors")[0].GetProperty("message").GetString();
+    /// <summary>
+    /// The message of the first error in the payload of the mutation.
+    /// </summary>
+    public static string? MutationErrorMessage(this JsonElement response) =>
+        FirstPayloadError(response).GetProperty("message").GetString();
+
+    private static JsonElement FirstPayloadError(JsonElement response)
+    {
+        Assert.False(response.TryGetProperty("errors", out var errors), $"Request failed: {errors}");
+        return response.GetProperty("data").EnumerateObject().Single().Value.GetProperty("errors")[0];
+    }
 }

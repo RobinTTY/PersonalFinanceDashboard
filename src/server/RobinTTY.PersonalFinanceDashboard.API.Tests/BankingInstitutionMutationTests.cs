@@ -46,11 +46,11 @@ public class BankingInstitutionMutationTests(ApiFactory factory) : IClassFixture
 
         var response = await _client.PostGraphQl("""
                                                  mutation($id: UUID!) {
-                                                   deleteBankingInstitution(input: { bankingInstitutionId: $id }) { deleteResponse { deletedId } }
+                                                   deleteBankingInstitution(input: { bankingInstitutionId: $id }) { deleteResponse { deletedId } errors { __typename ... on Error { message } } }
                                                  }
                                                  """, new { id = institution.Id });
 
-        Assert.Equal("BANKING_INSTITUTION_SYNCHRONIZED", response.ErrorCode());
+        Assert.Equal("BankingInstitutionSynchronizedError", response.MutationError());
         await WithDbContext(async dbContext =>
             Assert.True(await dbContext.BankingInstitutions.AnyAsync(i => i.Id == institution.Id)));
     }

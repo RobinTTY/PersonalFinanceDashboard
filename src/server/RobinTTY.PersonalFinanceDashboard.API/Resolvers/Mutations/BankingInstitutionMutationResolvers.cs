@@ -1,4 +1,5 @@
 ﻿using RobinTTY.PersonalFinanceDashboard.Api.Models;
+using RobinTTY.PersonalFinanceDashboard.Api.Resolvers.Errors;
 using RobinTTY.PersonalFinanceDashboard.Api.Resolvers.Inputs;
 using RobinTTY.PersonalFinanceDashboard.Core.Models;
 using RobinTTY.PersonalFinanceDashboard.Infrastructure.Repositories;
@@ -32,12 +33,13 @@ public class BankingInstitutionMutationResolvers
     /// <param name="repository">The injected repository to use for data retrieval.</param>
     /// <param name="input">The banking institution values to update.</param>
     /// <param name="cancellationToken">A token to signal cancellation.</param>
-    public async Task<BankingInstitution> UpdateBankingInstitution(BankingInstitutionRepository repository,
-        UpdateBankingInstitutionInput input, CancellationToken cancellationToken)
+    public async Task<FieldResult<BankingInstitution, BankingInstitutionNotFoundError>> UpdateBankingInstitution(
+        BankingInstitutionRepository repository, UpdateBankingInstitutionInput input,
+        CancellationToken cancellationToken)
     {
-        return await repository.UpdateBankingInstitution(input.Id, input.Name, input.Bic, input.LogoUri,
-                   input.Countries, cancellationToken)
-               ?? throw MutationErrors.NotFound<BankingInstitution>(input.Id, ErrorCodes.BankingInstitutionNotFound);
+        var bankingInstitution = await repository.UpdateBankingInstitution(input.Id, input.Name, input.Bic,
+            input.LogoUri, input.Countries, cancellationToken);
+        return bankingInstitution is null ? new BankingInstitutionNotFoundError(input.Id) : bankingInstitution;
     }
 
     /// <summary>
@@ -47,17 +49,16 @@ public class BankingInstitutionMutationResolvers
     /// <param name="repository">The injected repository to use for data retrieval.</param>
     /// <param name="bankingInstitutionId">The id of the banking institution to delete.</param>
     /// <param name="cancellationToken">A token to signal cancellation.</param>
-    public async Task<DeleteResponse> DeleteBankingInstitution(BankingInstitutionRepository repository,
-        Guid bankingInstitutionId, CancellationToken cancellationToken)
+    public async Task<FieldResult<DeleteResponse, BankingInstitutionNotFoundError,
+            BankingInstitutionSynchronizedError>>
+        DeleteBankingInstitution(BankingInstitutionRepository repository, Guid bankingInstitutionId,
+            CancellationToken cancellationToken)
     {
         return await repository.DeleteBankingInstitution(bankingInstitutionId, cancellationToken) switch
         {
             DeleteResult.Deleted => new DeleteResponse { DeletedId = bankingInstitutionId },
-            DeleteResult.Synchronized => throw MutationErrors.Create(
-                $"Banking institution with id {bankingInstitutionId} is synchronized from a data source.",
-                ErrorCodes.BankingInstitutionSynchronized),
-            _ => throw MutationErrors.NotFound<BankingInstitution>(bankingInstitutionId,
-                ErrorCodes.BankingInstitutionNotFound)
+            DeleteResult.Synchronized => new BankingInstitutionSynchronizedError(bankingInstitutionId),
+            _ => new BankingInstitutionNotFoundError(bankingInstitutionId)
         };
     }
 

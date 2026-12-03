@@ -71,11 +71,11 @@ public class BankAccountMutationTests(ApiFactory factory) : IClassFixture<ApiFac
     {
         var response = await _client.PostGraphQl("""
                                                  mutation($input: UpdateBankAccountInput!) {
-                                                   updateBankAccount(input: $input) { bankAccount { id } }
+                                                   updateBankAccount(input: $input) { bankAccount { id } errors { __typename ... on Error { message } } }
                                                  }
                                                  """, new { input = new { id = Guid.NewGuid(), name = "Savings" } });
 
-        Assert.Equal("BANK_ACCOUNT_NOT_FOUND", response.ErrorCode());
+        Assert.Equal("BankAccountNotFoundError", response.MutationError());
     }
 
     [Fact]
@@ -102,11 +102,12 @@ public class BankAccountMutationTests(ApiFactory factory) : IClassFixture<ApiFac
                                                  mutation($id: UUID!) {
                                                    setBankAccountIncludeInAnalytics(input: { bankAccountId: $id, includeInAnalytics: false }) {
                                                      bankAccount { id }
+                                                     errors { __typename ... on Error { message } }
                                                    }
                                                  }
                                                  """, new { id = Guid.NewGuid() });
 
-        Assert.Equal("BANK_ACCOUNT_NOT_FOUND", response.ErrorCode());
+        Assert.Equal("BankAccountNotFoundError", response.MutationError());
     }
 
     [Fact]
@@ -115,7 +116,7 @@ public class BankAccountMutationTests(ApiFactory factory) : IClassFixture<ApiFac
         var accountId = await CreateBankAccount(_client);
         const string mutation = """
                                 mutation($id: UUID!) {
-                                  deleteBankAccount(input: { bankAccountId: $id }) { deleteResponse { deletedId } }
+                                  deleteBankAccount(input: { bankAccountId: $id }) { deleteResponse { deletedId } errors { __typename ... on Error { message } } }
                                 }
                                 """;
 
@@ -123,14 +124,14 @@ public class BankAccountMutationTests(ApiFactory factory) : IClassFixture<ApiFac
         var deletedAgain = await _client.PostGraphQl(mutation, new { id = accountId });
 
         Assert.Equal(accountId, deleted.Data("deleteBankAccount", "deleteResponse", "deletedId").GetString());
-        Assert.Equal("BANK_ACCOUNT_NOT_FOUND", deletedAgain.ErrorCode());
+        Assert.Equal("BankAccountNotFoundError", deletedAgain.MutationError());
     }
 
     [Theory]
-    [InlineData(-1, "BANK_ACCOUNT_SYNCHRONIZED")]
+    [InlineData(-1, "BankAccountSynchronizedError")]
     [InlineData(-100, null)]
     public async Task DeleteBankAccount_OfASynchronizedAccountIsOnlyAllowedOnceItsAccessExpired(int requestAgeInDays,
-        string? errorCode)
+        string? error)
     {
         // Otherwise the synchronization would recreate it
         var account = TestData.Account(Guid.NewGuid());
@@ -138,13 +139,13 @@ public class BankAccountMutationTests(ApiFactory factory) : IClassFixture<ApiFac
 
         var response = await _client.PostGraphQl("""
                                                  mutation($id: UUID!) {
-                                                   deleteBankAccount(input: { bankAccountId: $id }) { deleteResponse { deletedId } }
+                                                   deleteBankAccount(input: { bankAccountId: $id }) { deleteResponse { deletedId } errors { __typename ... on Error { message } } }
                                                  }
                                                  """, new { id = account.Id });
         var remaining = await _client.PostGraphQl("query($id: UUID!) { bankAccount(accountId: $id) { id } }",
             new { id = account.Id });
 
-        if (errorCode is null)
+        if (error is null)
         {
             Assert.Equal(account.Id.ToString(),
                 response.Data("deleteBankAccount", "deleteResponse", "deletedId").GetString());
@@ -152,7 +153,7 @@ public class BankAccountMutationTests(ApiFactory factory) : IClassFixture<ApiFac
         }
         else
         {
-            Assert.Equal(errorCode, response.ErrorCode());
+            Assert.Equal(error, response.MutationError());
             Assert.Equal(account.Id.ToString(), remaining.Data("bankAccount", "id").GetString());
         }
     }
@@ -170,12 +171,12 @@ public class BankAccountMutationTests(ApiFactory factory) : IClassFixture<ApiFac
                                                 """, new { id = accountId });
         var deletedTransaction = await _client.PostGraphQl("""
                                                            mutation($id: UUID!) {
-                                                             deleteTransaction(input: { transactionId: $id }) { deleteResponse { deletedId } }
+                                                             deleteTransaction(input: { transactionId: $id }) { deleteResponse { deletedId } errors { __typename ... on Error { message } } }
                                                            }
                                                            """, new { id = transactionId });
 
         Assert.Equal(accountId, deleted.Data("deleteBankAccount", "deleteResponse", "deletedId").GetString());
-        Assert.Equal("TRANSACTION_NOT_FOUND", deletedTransaction.ErrorCode());
+        Assert.Equal("TransactionNotFoundError", deletedTransaction.MutationError());
     }
 
     /// <summary>

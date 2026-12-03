@@ -27,7 +27,7 @@ public class TransactionMutationTests(ApiFactory factory) : IClassFixture<ApiFac
     {
         var response = await CreateTransaction(Guid.NewGuid().ToString());
 
-        Assert.Equal("BANK_ACCOUNT_NOT_FOUND", response.ErrorCode());
+        Assert.Equal("BankAccountNotFoundError", response.MutationError());
     }
 
     [Fact]
@@ -72,12 +72,12 @@ public class TransactionMutationTests(ApiFactory factory) : IClassFixture<ApiFac
     {
         var response = await _client.PostGraphQl("""
                                                  mutation($input: UpdateTransactionInput!) {
-                                                   updateTransaction(input: $input) { transaction { id } }
+                                                   updateTransaction(input: $input) { transaction { id } errors { __typename ... on Error { message } } }
                                                  }
                                                  """,
             new { input = new { id = Guid.NewGuid() } });
 
-        Assert.Equal("TRANSACTION_NOT_FOUND", response.ErrorCode());
+        Assert.Equal("TransactionNotFoundError", response.MutationError());
     }
 
     [Fact]
@@ -86,7 +86,7 @@ public class TransactionMutationTests(ApiFactory factory) : IClassFixture<ApiFac
         var transactionId = await CreateTransactionForNewAccount();
         const string mutation = """
                                 mutation($id: UUID!) {
-                                  deleteTransaction(input: { transactionId: $id }) { deleteResponse { deletedId } }
+                                  deleteTransaction(input: { transactionId: $id }) { deleteResponse { deletedId } errors { __typename ... on Error { message } } }
                                 }
                                 """;
 
@@ -94,14 +94,14 @@ public class TransactionMutationTests(ApiFactory factory) : IClassFixture<ApiFac
         var deletedAgain = await _client.PostGraphQl(mutation, new { id = transactionId });
 
         Assert.Equal(transactionId, deleted.Data("deleteTransaction", "deleteResponse", "deletedId").GetString());
-        Assert.Equal("TRANSACTION_NOT_FOUND", deletedAgain.ErrorCode());
+        Assert.Equal("TransactionNotFoundError", deletedAgain.MutationError());
     }
 
     [Theory]
-    [InlineData(-1, "TRANSACTION_SYNCHRONIZED")]
+    [InlineData(-1, "TransactionSynchronizedError")]
     [InlineData(-100, null)]
     public async Task DeleteTransaction_OfASynchronizedAccountIsOnlyAllowedOnceItsAccessExpired(
-        int requestAgeInDays, string? errorCode)
+        int requestAgeInDays, string? error)
     {
         // Otherwise the synchronization would recreate it
         var account = TestData.Account(Guid.NewGuid());
@@ -111,15 +111,15 @@ public class TransactionMutationTests(ApiFactory factory) : IClassFixture<ApiFac
 
         var response = await _client.PostGraphQl("""
                                                  mutation($id: UUID!) {
-                                                   deleteTransaction(input: { transactionId: $id }) { deleteResponse { deletedId } }
+                                                   deleteTransaction(input: { transactionId: $id }) { deleteResponse { deletedId } errors { __typename ... on Error { message } } }
                                                  }
                                                  """, new { id = transaction.Id });
 
-        if (errorCode is null)
+        if (error is null)
             Assert.Equal(transaction.Id.ToString(),
                 response.Data("deleteTransaction", "deleteResponse", "deletedId").GetString());
         else
-            Assert.Equal(errorCode, response.ErrorCode());
+            Assert.Equal(error, response.MutationError());
     }
 
     private async Task<string> CreateTransactionForNewAccount()
@@ -144,6 +144,7 @@ public class TransactionMutationTests(ApiFactory factory) : IClassFixture<ApiFac
                            mutation($input: CreateTransactionInput!) {
                              createTransaction(input: $input) {
                                transaction { id amount description status bankAccount { id } }
+                               errors { __typename ... on Error { message } }
                              }
                            }
                            """, new

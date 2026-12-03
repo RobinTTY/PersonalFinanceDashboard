@@ -1,4 +1,5 @@
 ﻿using RobinTTY.PersonalFinanceDashboard.Api.Models;
+using RobinTTY.PersonalFinanceDashboard.Api.Resolvers.Errors;
 using RobinTTY.PersonalFinanceDashboard.Api.Resolvers.Inputs;
 using RobinTTY.PersonalFinanceDashboard.Core.Models;
 using RobinTTY.PersonalFinanceDashboard.Infrastructure.Repositories;
@@ -32,11 +33,12 @@ public class BankAccountMutationResolvers
     /// <param name="repository">The injected repository to use for data retrieval.</param>
     /// <param name="input">The banking account values to update.</param>
     /// <param name="cancellationToken">A token to signal cancellation.</param>
-    public async Task<BankAccount> UpdateBankAccount(BankAccountRepository repository, UpdateBankAccountInput input,
-        CancellationToken cancellationToken)
+    public async Task<FieldResult<BankAccount, BankAccountNotFoundError>> UpdateBankAccount(
+        BankAccountRepository repository, UpdateBankAccountInput input, CancellationToken cancellationToken)
     {
-        return await repository.UpdateBankAccount(input.Id, input.Name, input.Description, cancellationToken)
-               ?? throw MutationErrors.NotFound<BankAccount>(input.Id, ErrorCodes.BankAccountNotFound);
+        var bankAccount =
+            await repository.UpdateBankAccount(input.Id, input.Name, input.Description, cancellationToken);
+        return bankAccount is null ? new BankAccountNotFoundError(input.Id) : bankAccount;
     }
 
     /// <summary>
@@ -46,11 +48,13 @@ public class BankAccountMutationResolvers
     /// <param name="bankAccountId">The id of the bank account to update.</param>
     /// <param name="includeInAnalytics">Whether the account should be included in analytics.</param>
     /// <param name="cancellationToken">A token to signal cancellation.</param>
-    public async Task<BankAccount> SetBankAccountIncludeInAnalytics(BankAccountRepository repository,
-        Guid bankAccountId, bool includeInAnalytics, CancellationToken cancellationToken)
+    public async Task<FieldResult<BankAccount, BankAccountNotFoundError>> SetBankAccountIncludeInAnalytics(
+        BankAccountRepository repository, Guid bankAccountId, bool includeInAnalytics,
+        CancellationToken cancellationToken)
     {
-        return await repository.SetIncludeInAnalytics(bankAccountId, includeInAnalytics, cancellationToken)
-               ?? throw MutationErrors.NotFound<BankAccount>(bankAccountId, ErrorCodes.BankAccountNotFound);
+        var bankAccount =
+            await repository.SetIncludeInAnalytics(bankAccountId, includeInAnalytics, cancellationToken);
+        return bankAccount is null ? new BankAccountNotFoundError(bankAccountId) : bankAccount;
     }
 
     /// <summary>
@@ -60,16 +64,14 @@ public class BankAccountMutationResolvers
     /// <param name="repository">The injected repository to use for data retrieval.</param>
     /// <param name="bankAccountId">The id of the bank account to delete.</param>
     /// <param name="cancellationToken">A token to signal cancellation.</param>
-    public async Task<DeleteResponse> DeleteBankAccount(BankAccountRepository repository,
-        Guid bankAccountId, CancellationToken cancellationToken)
+    public async Task<FieldResult<DeleteResponse, BankAccountNotFoundError, BankAccountSynchronizedError>>
+        DeleteBankAccount(BankAccountRepository repository, Guid bankAccountId, CancellationToken cancellationToken)
     {
         return await repository.DeleteBankAccount(bankAccountId, cancellationToken) switch
         {
             DeleteResult.Deleted => new DeleteResponse { DeletedId = bankAccountId },
-            DeleteResult.Synchronized => throw MutationErrors.Create(
-                $"Bank account with id {bankAccountId} is still synchronized. Disconnect its bank first.",
-                ErrorCodes.BankAccountSynchronized),
-            _ => throw MutationErrors.NotFound<BankAccount>(bankAccountId, ErrorCodes.BankAccountNotFound)
+            DeleteResult.Synchronized => new BankAccountSynchronizedError(bankAccountId),
+            _ => new BankAccountNotFoundError(bankAccountId)
         };
     }
 

@@ -141,6 +141,7 @@ export const handlers = [
           authenticationLink: `https://ob.gocardless.com/ob-psd2/start/00000000-0000-0000-0000-000000000000/${variables.institutionId}`,
           associatedAccounts: [],
         },
+        errors: null,
       },
     };
     return HttpResponse.json({ data });
@@ -158,6 +159,7 @@ export const handlers = [
             __typename: 'DeleteResponse',
             deletedId: variables.authenticationId,
           },
+          errors: null,
         },
       },
     })
@@ -176,6 +178,7 @@ export const handlers = [
             id: variables.bankAccountId,
             includeInAnalytics: variables.includeInAnalytics,
           },
+          errors: null,
         },
       },
     })

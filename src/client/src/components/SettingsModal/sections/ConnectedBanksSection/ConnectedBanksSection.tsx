@@ -36,13 +36,20 @@ export function ConnectedBanksSection() {
       return;
     }
 
+    // Errors are shown as notifications by the error link
     try {
-      await deleteAuthenticationRequest({
+      const { data } = await deleteAuthenticationRequest({
         variables: { authenticationId: pendingDeletion.id },
       });
-      setPendingDeletion(null);
+      // A connection that no longer exists is gone already, only a failure at GoCardless is retried
+      const failedAtProvider = data?.deleteAuthenticationRequest.errors?.some(
+        (error) => error.__typename === 'BankDataProviderError'
+      );
+      if (!failedAtProvider) {
+        setPendingDeletion(null);
+      }
     } catch {
-      // The error is shown as a notification by the error link, the confirmation stays open to retry
+      // The confirmation stays open to retry
     }
   };
 

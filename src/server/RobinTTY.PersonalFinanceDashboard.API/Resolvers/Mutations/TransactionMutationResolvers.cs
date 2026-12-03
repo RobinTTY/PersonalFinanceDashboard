@@ -1,4 +1,5 @@
 ﻿using RobinTTY.PersonalFinanceDashboard.Api.Models;
+using RobinTTY.PersonalFinanceDashboard.Api.Resolvers.Errors;
 using RobinTTY.PersonalFinanceDashboard.Api.Resolvers.Inputs;
 using RobinTTY.PersonalFinanceDashboard.Core.Models;
 using RobinTTY.PersonalFinanceDashboard.Infrastructure.Repositories;
@@ -18,8 +19,8 @@ public class TransactionMutationResolvers
     /// <param name="repository">The injected repository to use for data mutation.</param>
     /// <param name="input">The transaction to create.</param>
     /// <param name="cancellationToken">A token to signal cancellation.</param>
-    public async Task<Transaction> CreateTransaction(TransactionRepository repository, CreateTransactionInput input,
-        CancellationToken cancellationToken)
+    public async Task<FieldResult<Transaction, BankAccountNotFoundError>> CreateTransaction(
+        TransactionRepository repository, CreateTransactionInput input, CancellationToken cancellationToken)
     {
         var transaction = new Transaction
         {
@@ -35,8 +36,8 @@ public class TransactionMutationResolvers
             ValueDate = input.ValueDate,
             Id = null
         };
-        return await repository.AddTransaction(transaction, input.AccountId, cancellationToken)
-               ?? throw MutationErrors.NotFound<BankAccount>(input.AccountId, ErrorCodes.BankAccountNotFound);
+        var created = await repository.AddTransaction(transaction, input.AccountId, cancellationToken);
+        return created is null ? new BankAccountNotFoundError(input.AccountId) : created;
     }
 
     /// <summary>
@@ -45,11 +46,11 @@ public class TransactionMutationResolvers
     /// <param name="repository">The injected repository to use for data mutation.</param>
     /// <param name="input">The transaction values to update.</param>
     /// <param name="cancellationToken">A token to signal cancellation.</param>
-    public async Task<Transaction> UpdateTransaction(TransactionRepository repository, UpdateTransactionInput input,
-        CancellationToken cancellationToken)
+    public async Task<FieldResult<Transaction, TransactionNotFoundError>> UpdateTransaction(
+        TransactionRepository repository, UpdateTransactionInput input, CancellationToken cancellationToken)
     {
-        return await repository.UpdateTransaction(input.Id, input.Category, input.Notes, cancellationToken)
-               ?? throw MutationErrors.NotFound<Transaction>(input.Id, ErrorCodes.TransactionNotFound);
+        var updated = await repository.UpdateTransaction(input.Id, input.Category, input.Notes, cancellationToken);
+        return updated is null ? new TransactionNotFoundError(input.Id) : updated;
     }
 
     /// <summary>
@@ -59,16 +60,14 @@ public class TransactionMutationResolvers
     /// <param name="repository">The injected repository to use for data mutation.</param>
     /// <param name="transactionId">The id of the transaction to delete.</param>
     /// <param name="cancellationToken">A token to signal cancellation.</param>
-    public async Task<DeleteResponse> DeleteTransaction(TransactionRepository repository, Guid transactionId,
-        CancellationToken cancellationToken)
+    public async Task<FieldResult<DeleteResponse, TransactionNotFoundError, TransactionSynchronizedError>>
+        DeleteTransaction(TransactionRepository repository, Guid transactionId, CancellationToken cancellationToken)
     {
         return await repository.DeleteTransaction(transactionId, cancellationToken) switch
         {
             DeleteResult.Deleted => new DeleteResponse { DeletedId = transactionId },
-            DeleteResult.Synchronized => throw MutationErrors.Create(
-                $"Transaction with id {transactionId} belongs to an account that is still synchronized.",
-                ErrorCodes.TransactionSynchronized),
-            _ => throw MutationErrors.NotFound<Transaction>(transactionId, ErrorCodes.TransactionNotFound)
+            DeleteResult.Synchronized => new TransactionSynchronizedError(transactionId),
+            _ => new TransactionNotFoundError(transactionId)
         };
     }
 

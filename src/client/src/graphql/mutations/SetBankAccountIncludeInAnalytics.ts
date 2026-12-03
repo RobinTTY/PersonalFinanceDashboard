@@ -9,6 +9,11 @@ export const SetBankAccountIncludeInAnalytics = graphql(`
         id
         includeInAnalytics
       }
+      errors {
+        ... on Error {
+          message
+        }
+      }
     }
   }
 `);

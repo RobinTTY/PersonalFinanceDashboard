@@ -1,5 +1,6 @@
 ﻿using System.Diagnostics;
 using RobinTTY.PersonalFinanceDashboard.Api.Models;
+using RobinTTY.PersonalFinanceDashboard.Api.Resolvers.Errors;
 using RobinTTY.PersonalFinanceDashboard.Core.Models;
 using RobinTTY.PersonalFinanceDashboard.Infrastructure.Repositories;
 using RobinTTY.PersonalFinanceDashboard.Infrastructure.Services.DataSynchronization.Interfaces;
@@ -20,27 +21,24 @@ public class AuthenticationMutationResolvers
     /// <param name="institutionId">The id of the institution which the authentication request should be created for.</param>
     /// <param name="redirectUri">The URI to redirect to after the authentication is completed.</param>
     /// <param name="cancellationToken">A token to signal cancellation.</param>
-    public async Task<AuthenticationRequest> CreateAuthenticationRequest(AuthenticationRequestRepository repository,
-        BankingInstitutionRepository institutionRepository, Guid institutionId, string redirectUri,
-        CancellationToken cancellationToken)
+    public async Task<FieldResult<AuthenticationRequest, InvalidRedirectUriError, BankingInstitutionNotFoundError,
+            InstitutionNotConnectableError, BankDataProviderError>>
+        CreateAuthenticationRequest(AuthenticationRequestRepository repository,
+            BankingInstitutionRepository institutionRepository, Guid institutionId, string redirectUri,
+            CancellationToken cancellationToken)
     {
         if (!Uri.TryCreate(redirectUri, UriKind.Absolute, out var uri))
-            throw MutationErrors.Create($"Redirect URI \"{redirectUri}\" is not a valid absolute URI.",
-                ErrorCodes.InvalidRedirectUri);
+            return new InvalidRedirectUriError(redirectUri);
 
-        var institution = await institutionRepository.FindBankingInstitution(institutionId, cancellationToken)
-                          ?? throw MutationErrors.NotFound<BankingInstitution>(institutionId,
-                              ErrorCodes.BankingInstitutionNotFound);
+        var institution = await institutionRepository.FindBankingInstitution(institutionId, cancellationToken);
+        if (institution is null)
+            return new BankingInstitutionNotFoundError(institutionId);
 
-        var createResult = await repository.AddAuthenticationRequest(institution, uri, cancellationToken);
-        return createResult switch
+        return await repository.AddAuthenticationRequest(institution, uri, cancellationToken) switch
         {
             CreateAuthenticationRequestResult.Created created => created.Request,
-            CreateAuthenticationRequestResult.NotConnectable => throw MutationErrors.Create(
-                $"{institution.Name} can't be connected to a bank data provider.",
-                ErrorCodes.InstitutionNotConnectable),
-            CreateAuthenticationRequestResult.ProviderFailed failed => throw MutationErrors.ThirdPartyRequestFailed(
-                failed.Error, ErrorCodes.CreateAuthenticationRequestFailed),
+            CreateAuthenticationRequestResult.NotConnectable => new InstitutionNotConnectableError(institution),
+            CreateAuthenticationRequestResult.ProviderFailed failed => new BankDataProviderError(failed.Error),
 
             var result => throw new UnreachableException($"Unhandled result {result}.")
         };
@@ -52,17 +50,15 @@ public class AuthenticationMutationResolvers
     /// <param name="repository">The injected repository to use for data retrieval.</param>
     /// <param name="authenticationId">The id of the authentication request to delete.</param>
     /// <param name="cancellationToken">A token to signal cancellation.</param>
-    public async Task<DeleteResponse> DeleteAuthenticationRequest(AuthenticationRequestRepository repository,
-        Guid authenticationId, CancellationToken cancellationToken)
+    public async Task<FieldResult<DeleteResponse, AuthenticationRequestNotFoundError, BankDataProviderError>>
+        DeleteAuthenticationRequest(AuthenticationRequestRepository repository, Guid authenticationId,
+            CancellationToken cancellationToken)
     {
-        var deleteResult = await repository.DeleteAuthenticationRequest(authenticationId, cancellationToken);
-        return deleteResult switch
+        return await repository.DeleteAuthenticationRequest(authenticationId, cancellationToken) switch
         {
             DeleteAuthenticationRequestResult.Deleted => new DeleteResponse { DeletedId = authenticationId },
-            DeleteAuthenticationRequestResult.NotFound => throw MutationErrors.NotFound<AuthenticationRequest>(
-                authenticationId, ErrorCodes.AuthenticationRequestNotFound),
-            DeleteAuthenticationRequestResult.ProviderFailed failed => throw MutationErrors.ThirdPartyRequestFailed(
-                failed.Error, ErrorCodes.DeleteAuthenticationRequestFailed),
+            DeleteAuthenticationRequestResult.NotFound => new AuthenticationRequestNotFoundError(authenticationId),
+            DeleteAuthenticationRequestResult.ProviderFailed failed => new BankDataProviderError(failed.Error),
 
             var result => throw new UnreachableException($"Unhandled result {result}.")
         };

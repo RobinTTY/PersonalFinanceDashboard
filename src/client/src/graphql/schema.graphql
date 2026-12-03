@@ -22,6 +22,14 @@ type AuthenticationRequest {
   id: UUID
 }
 
+"The requested authentication request doesn't exist."
+type AuthenticationRequestNotFoundError implements Error {
+  "The id of the authentication request."
+  id: UUID!
+  "Describes the error."
+  message: String!
+}
+
 type BankAccount {
   "How up to date the account is with the data source it originates from."
   syncStatus: SyncStatus! @cost(weight: "10")
@@ -46,6 +54,22 @@ type BankAccount {
   externalId: String
 }
 
+"The requested bank account doesn't exist."
+type BankAccountNotFoundError implements Error {
+  "The id of the bank account."
+  id: UUID!
+  "Describes the error."
+  message: String!
+}
+
+"The bank account can't be deleted while it's synchronized, as the synchronization would recreate it."
+type BankAccountSynchronizedError implements Error {
+  "The id of the bank account."
+  id: UUID!
+  "Describes the error."
+  message: String!
+}
+
 "A connection to a list of items."
 type BankAccountsConnection {
   "Information to aid in pagination."
@@ -64,6 +88,12 @@ type BankAccountsEdge {
   node: BankAccount!
 }
 
+"The request to the bank data provider failed."
+type BankDataProviderError implements Error {
+  "Describes the error, as returned by the data provider."
+  message: String!
+}
+
 type BankingInstitution {
   bic: String!
   name: String!
@@ -73,6 +103,22 @@ type BankingInstitution {
   source: DataSource!
   externalId: String
   id: UUID
+}
+
+"The requested banking institution doesn't exist."
+type BankingInstitutionNotFoundError implements Error {
+  "The id of the banking institution."
+  id: UUID!
+  "Describes the error."
+  message: String!
+}
+
+"The banking institution can't be deleted, as it's synchronized from a data source."
+type BankingInstitutionSynchronizedError implements Error {
+  "The id of the banking institution."
+  id: UUID!
+  "Describes the error."
+  message: String!
 }
 
 "A connection to a list of items."
@@ -95,6 +141,7 @@ type BankingInstitutionsEdge {
 
 type CreateAuthenticationRequestPayload {
   authenticationRequest: AuthenticationRequest
+  errors: [CreateAuthenticationRequestError!]
 }
 
 type CreateBankAccountPayload {
@@ -107,6 +154,7 @@ type CreateBankingInstitutionPayload {
 
 type CreateTransactionPayload {
   transaction: Transaction
+  errors: [CreateTransactionError!]
 }
 
 "A synchronization that retrieved data from a data provider."
@@ -117,14 +165,17 @@ type DataSynchronization {
 
 type DeleteAuthenticationRequestPayload {
   deleteResponse: DeleteResponse
+  errors: [DeleteAuthenticationRequestError!]
 }
 
 type DeleteBankAccountPayload {
   deleteResponse: DeleteResponse
+  errors: [DeleteBankAccountError!]
 }
 
 type DeleteBankingInstitutionPayload {
   deleteResponse: DeleteResponse
+  errors: [DeleteBankingInstitutionError!]
 }
 
 "The result of a successful delete mutation."
@@ -135,6 +186,26 @@ type DeleteResponse {
 
 type DeleteTransactionPayload {
   deleteResponse: DeleteResponse
+  errors: [DeleteTransactionError!]
+}
+
+"""
+The institution can't be connected to a bank data provider, e.g. because it was created manually or the
+provider discontinued it.
+"""
+type InstitutionNotConnectableError implements Error {
+  "The id of the institution."
+  institutionId: UUID!
+  "Describes the error."
+  message: String!
+}
+
+"The provided redirect URI isn't a valid absolute URI."
+type InvalidRedirectUriError implements Error {
+  "The provided redirect URI."
+  redirectUri: String!
+  "Describes the error."
+  message: String!
 }
 
 "AuthenticationRequest related mutation resolvers."
@@ -290,6 +361,7 @@ type Query {
 
 type SetBankAccountIncludeInAnalyticsPayload {
   bankAccount: BankAccount
+  errors: [SetBankAccountIncludeInAnalyticsError!]
 }
 
 type SpendingByPayee {
@@ -349,6 +421,22 @@ type Transaction {
   id: UUID
 }
 
+"The requested transaction doesn't exist."
+type TransactionNotFoundError implements Error {
+  "The id of the transaction."
+  id: UUID!
+  "Describes the error."
+  message: String!
+}
+
+"The transaction can't be deleted while its account is synchronized, as the synchronization would recreate it."
+type TransactionSynchronizedError implements Error {
+  "The id of the transaction."
+  id: UUID!
+  "Describes the error."
+  message: String!
+}
+
 "A connection to a list of items."
 type TransactionsByAccountIdConnection {
   "Information to aid in pagination."
@@ -387,15 +475,38 @@ type TransactionsEdge {
 
 type UpdateBankAccountPayload {
   bankAccount: BankAccount
+  errors: [UpdateBankAccountError!]
 }
 
 type UpdateBankingInstitutionPayload {
   bankingInstitution: BankingInstitution
+  errors: [UpdateBankingInstitutionError!]
 }
 
 type UpdateTransactionPayload {
   transaction: Transaction
+  errors: [UpdateTransactionError!]
 }
+
+union CreateAuthenticationRequestError = InvalidRedirectUriError | BankingInstitutionNotFoundError | InstitutionNotConnectableError | BankDataProviderError
+
+union CreateTransactionError = BankAccountNotFoundError
+
+union DeleteAuthenticationRequestError = AuthenticationRequestNotFoundError | BankDataProviderError
+
+union DeleteBankAccountError = BankAccountNotFoundError | BankAccountSynchronizedError
+
+union DeleteBankingInstitutionError = BankingInstitutionNotFoundError | BankingInstitutionSynchronizedError
+
+union DeleteTransactionError = TransactionNotFoundError | TransactionSynchronizedError
+
+union SetBankAccountIncludeInAnalyticsError = BankAccountNotFoundError
+
+union UpdateBankAccountError = BankAccountNotFoundError
+
+union UpdateBankingInstitutionError = BankingInstitutionNotFoundError
+
+union UpdateTransactionError = TransactionNotFoundError
 
 input AuthenticationRequestFilterInput {
   and: [AuthenticationRequestFilterInput!]

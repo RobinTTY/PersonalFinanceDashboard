@@ -10,6 +10,7 @@ public class AuthenticationMutationTests(ApiFactory factory) : IClassFixture<Api
                                           mutation($institutionId: UUID!, $redirectUri: String!) {
                                             createAuthenticationRequest(input: { institutionId: $institutionId, redirectUri: $redirectUri }) {
                                               authenticationRequest { id }
+                                              errors { __typename ... on Error { message } }
                                             }
                                           }
                                           """;
@@ -26,7 +27,7 @@ public class AuthenticationMutationTests(ApiFactory factory) : IClassFixture<Api
         var response = await _client.PostGraphQl(CreateMutation,
             new { institutionId = institution.Id, redirectUri = "not a uri" });
 
-        Assert.Equal("INVALID_REDIRECT_URI", response.ErrorCode());
+        Assert.Equal("InvalidRedirectUriError", response.MutationError());
         Assert.Equal(requestsBefore, factory.GoCardless.TotalRequestCount);
     }
 
@@ -80,8 +81,8 @@ public class AuthenticationMutationTests(ApiFactory factory) : IClassFixture<Api
         var response = await _client.PostGraphQl(CreateMutation,
             new { institutionId = institution.Id, redirectUri = "https://localhost/" });
 
-        Assert.Equal("CREATE_AUTHENTICATION_REQUEST_FAILED", response.ErrorCode());
-        Assert.StartsWith("Not found", response.ErrorMessage());
+        Assert.Equal("BankDataProviderError", response.MutationError());
+        Assert.StartsWith("Not found", response.MutationErrorMessage());
     }
 
     [Fact]
@@ -92,7 +93,7 @@ public class AuthenticationMutationTests(ApiFactory factory) : IClassFixture<Api
         var response = await _client.PostGraphQl(CreateMutation,
             new { institutionId = Guid.NewGuid(), redirectUri = "https://localhost/" });
 
-        Assert.Equal("BANKING_INSTITUTION_NOT_FOUND", response.ErrorCode());
+        Assert.Equal("BankingInstitutionNotFoundError", response.MutationError());
         Assert.Equal(requestsBefore, factory.GoCardless.TotalRequestCount);
     }
 
@@ -105,7 +106,7 @@ public class AuthenticationMutationTests(ApiFactory factory) : IClassFixture<Api
         var response = await _client.PostGraphQl(CreateMutation,
             new { institutionId = institution.Id, redirectUri = "https://localhost/" });
 
-        Assert.Equal("INSTITUTION_NOT_CONNECTABLE", response.ErrorCode());
+        Assert.Equal("InstitutionNotConnectableError", response.MutationError());
         Assert.Equal(requestsBefore, factory.GoCardless.TotalRequestCount);
     }
 
@@ -120,7 +121,7 @@ public class AuthenticationMutationTests(ApiFactory factory) : IClassFixture<Api
         var response = await _client.PostGraphQl(CreateMutation,
             new { institutionId = institution.Id, redirectUri = "https://localhost/" });
 
-        Assert.Equal("INSTITUTION_NOT_CONNECTABLE", response.ErrorCode());
+        Assert.Equal("InstitutionNotConnectableError", response.MutationError());
         Assert.Equal(requestsBefore, factory.GoCardless.TotalRequestCount);
     }
 
@@ -129,10 +130,10 @@ public class AuthenticationMutationTests(ApiFactory factory) : IClassFixture<Api
     {
         var response = await _client.PostGraphQl("""
                                                  mutation($id: UUID!) {
-                                                   deleteAuthenticationRequest(input: { authenticationId: $id }) { deleteResponse { deletedId } }
+                                                   deleteAuthenticationRequest(input: { authenticationId: $id }) { deleteResponse { deletedId } errors { __typename ... on Error { message } } }
                                                  }
                                                  """, new { id = Guid.NewGuid() });
 
-        Assert.Equal("AUTHENTICATION_REQUEST_NOT_FOUND", response.ErrorCode());
+        Assert.Equal("AuthenticationRequestNotFoundError", response.MutationError());
     }
 }

@@ -24,6 +24,28 @@ const graphQLErrorLink = (...messages: string[]) =>
       })
   );
 
+const PayloadMutation = gql`
+  mutation Payload {
+    test {
+      errors {
+        ... on Error {
+          message
+        }
+      }
+    }
+  }
+`;
+
+const payloadErrorLink = (...messages: string[]) =>
+  new ApolloLink(
+    () =>
+      new Observable((observer) => {
+        const errors = messages.map((message) => ({ __typename: 'NotFoundError', message }));
+        observer.next({ data: { test: { __typename: 'TestPayload', errors } } });
+        observer.complete();
+      })
+  );
+
 describe('errorLink', () => {
   let show: MockInstance<typeof notifications.show>;
 
@@ -75,6 +97,25 @@ describe('errorLink', () => {
     await expect(
       client.mutate({ mutation: TestMutation, context: { notifyOnError: false } })
     ).rejects.toThrow();
+
+    expect(show).not.toHaveBeenCalled();
+  });
+
+  it('shows each distinct error a mutation returns in its payload once', async () => {
+    const client = createClient(payloadErrorLink('Not found.', 'Not found.', 'Invalid id.'));
+
+    await client.mutate({ mutation: PayloadMutation });
+
+    expect(show.mock.calls.map(([notification]) => notification.message)).toEqual([
+      'Not found.',
+      'Invalid id.',
+    ]);
+  });
+
+  it('shows no payload errors for operations that opt out', async () => {
+    const client = createClient(payloadErrorLink('Not found.'));
+
+    await client.mutate({ mutation: PayloadMutation, context: { notifyOnError: false } });
 
     expect(show).not.toHaveBeenCalled();
   });

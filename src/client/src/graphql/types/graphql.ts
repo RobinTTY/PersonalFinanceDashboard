@@ -53,6 +53,15 @@ export type AuthenticationRequestFilterInput = {
   status?: InputMaybe<AuthenticationStatusOperationFilterInput>;
 };
 
+/** The requested authentication request doesn't exist. */
+export type AuthenticationRequestNotFoundError = Error & {
+  __typename: 'AuthenticationRequestNotFoundError';
+  /** The id of the authentication request. */
+  id: Scalars['UUID']['output'];
+  /** Describes the error. */
+  message: Scalars['String']['output'];
+};
+
 export enum AuthenticationStatus {
   Active = 'ACTIVE',
   Expired = 'EXPIRED',
@@ -118,6 +127,24 @@ export type BankAccountFilterInput = {
   transactions?: InputMaybe<ListFilterInputTypeOfTransactionFilterInput>;
 };
 
+/** The requested bank account doesn't exist. */
+export type BankAccountNotFoundError = Error & {
+  __typename: 'BankAccountNotFoundError';
+  /** The id of the bank account. */
+  id: Scalars['UUID']['output'];
+  /** Describes the error. */
+  message: Scalars['String']['output'];
+};
+
+/** The bank account can't be deleted while it's synchronized, as the synchronization would recreate it. */
+export type BankAccountSynchronizedError = Error & {
+  __typename: 'BankAccountSynchronizedError';
+  /** The id of the bank account. */
+  id: Scalars['UUID']['output'];
+  /** Describes the error. */
+  message: Scalars['String']['output'];
+};
+
 /** A connection to a list of items. */
 export type BankAccountsConnection = {
   __typename: 'BankAccountsConnection';
@@ -136,6 +163,13 @@ export type BankAccountsEdge = {
   cursor: Scalars['String']['output'];
   /** The item at the end of the edge. */
   node: BankAccount;
+};
+
+/** The request to the bank data provider failed. */
+export type BankDataProviderError = Error & {
+  __typename: 'BankDataProviderError';
+  /** Describes the error, as returned by the data provider. */
+  message: Scalars['String']['output'];
 };
 
 export type BankingInstitution = {
@@ -163,6 +197,24 @@ export type BankingInstitutionFilterInput = {
   source?: InputMaybe<DataSourceOperationFilterInput>;
 };
 
+/** The requested banking institution doesn't exist. */
+export type BankingInstitutionNotFoundError = Error & {
+  __typename: 'BankingInstitutionNotFoundError';
+  /** The id of the banking institution. */
+  id: Scalars['UUID']['output'];
+  /** Describes the error. */
+  message: Scalars['String']['output'];
+};
+
+/** The banking institution can't be deleted, as it's synchronized from a data source. */
+export type BankingInstitutionSynchronizedError = Error & {
+  __typename: 'BankingInstitutionSynchronizedError';
+  /** The id of the banking institution. */
+  id: Scalars['UUID']['output'];
+  /** Describes the error. */
+  message: Scalars['String']['output'];
+};
+
 /** A connection to a list of items. */
 export type BankingInstitutionsConnection = {
   __typename: 'BankingInstitutionsConnection';
@@ -188,6 +240,8 @@ export type BooleanOperationFilterInput = {
   neq?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
+export type CreateAuthenticationRequestError = BankDataProviderError | BankingInstitutionNotFoundError | InstitutionNotConnectableError | InvalidRedirectUriError;
+
 export type CreateAuthenticationRequestInput = {
   /** The id of the institution which the authentication request should be created for. */
   institutionId: Scalars['UUID']['input'];
@@ -198,6 +252,7 @@ export type CreateAuthenticationRequestInput = {
 export type CreateAuthenticationRequestPayload = {
   __typename: 'CreateAuthenticationRequestPayload';
   authenticationRequest: Maybe<AuthenticationRequest>;
+  errors: Maybe<Array<CreateAuthenticationRequestError>>;
 };
 
 /** Payload required to create a bank account through the API. */
@@ -247,6 +302,8 @@ export type CreateBankingInstitutionPayload = {
   bankingInstitution: Maybe<BankingInstitution>;
 };
 
+export type CreateTransactionError = BankAccountNotFoundError;
+
 /** Payload required to create a transaction through the API. */
 export type CreateTransactionInput = {
   /** The id of the account to which the transaction belongs. */
@@ -271,6 +328,7 @@ export type CreateTransactionInput = {
 
 export type CreateTransactionPayload = {
   __typename: 'CreateTransactionPayload';
+  errors: Maybe<Array<CreateTransactionError>>;
   transaction: Maybe<Transaction>;
 };
 
@@ -323,6 +381,8 @@ export type DecimalOperationFilterInput = {
   nlte?: InputMaybe<Scalars['Decimal']['input']>;
 };
 
+export type DeleteAuthenticationRequestError = AuthenticationRequestNotFoundError | BankDataProviderError;
+
 export type DeleteAuthenticationRequestInput = {
   /** The id of the authentication request to delete. */
   authenticationId: Scalars['UUID']['input'];
@@ -331,7 +391,10 @@ export type DeleteAuthenticationRequestInput = {
 export type DeleteAuthenticationRequestPayload = {
   __typename: 'DeleteAuthenticationRequestPayload';
   deleteResponse: Maybe<DeleteResponse>;
+  errors: Maybe<Array<DeleteAuthenticationRequestError>>;
 };
+
+export type DeleteBankAccountError = BankAccountNotFoundError | BankAccountSynchronizedError;
 
 export type DeleteBankAccountInput = {
   /** The id of the bank account to delete. */
@@ -341,7 +404,10 @@ export type DeleteBankAccountInput = {
 export type DeleteBankAccountPayload = {
   __typename: 'DeleteBankAccountPayload';
   deleteResponse: Maybe<DeleteResponse>;
+  errors: Maybe<Array<DeleteBankAccountError>>;
 };
+
+export type DeleteBankingInstitutionError = BankingInstitutionNotFoundError | BankingInstitutionSynchronizedError;
 
 export type DeleteBankingInstitutionInput = {
   /** The id of the banking institution to delete. */
@@ -351,6 +417,7 @@ export type DeleteBankingInstitutionInput = {
 export type DeleteBankingInstitutionPayload = {
   __typename: 'DeleteBankingInstitutionPayload';
   deleteResponse: Maybe<DeleteResponse>;
+  errors: Maybe<Array<DeleteBankingInstitutionError>>;
 };
 
 /** The result of a successful delete mutation. */
@@ -360,6 +427,8 @@ export type DeleteResponse = {
   deletedId: Scalars['UUID']['output'];
 };
 
+export type DeleteTransactionError = TransactionNotFoundError | TransactionSynchronizedError;
+
 export type DeleteTransactionInput = {
   /** The id of the transaction to delete. */
   transactionId: Scalars['UUID']['input'];
@@ -368,9 +437,22 @@ export type DeleteTransactionInput = {
 export type DeleteTransactionPayload = {
   __typename: 'DeleteTransactionPayload';
   deleteResponse: Maybe<DeleteResponse>;
+  errors: Maybe<Array<DeleteTransactionError>>;
 };
 
 export type Error = {
+  message: Scalars['String']['output'];
+};
+
+/**
+ * The institution can't be connected to a bank data provider, e.g. because it was created manually or the
+ * provider discontinued it.
+ */
+export type InstitutionNotConnectableError = Error & {
+  __typename: 'InstitutionNotConnectableError';
+  /** The id of the institution. */
+  institutionId: Scalars['UUID']['output'];
+  /** Describes the error. */
   message: Scalars['String']['output'];
 };
 
@@ -387,6 +469,15 @@ export type IntOperationFilterInput = {
   nin?: InputMaybe<Array<InputMaybe<Scalars['Int']['input']>>>;
   nlt?: InputMaybe<Scalars['Int']['input']>;
   nlte?: InputMaybe<Scalars['Int']['input']>;
+};
+
+/** The provided redirect URI isn't a valid absolute URI. */
+export type InvalidRedirectUriError = Error & {
+  __typename: 'InvalidRedirectUriError';
+  /** Describes the error. */
+  message: Scalars['String']['output'];
+  /** The provided redirect URI. */
+  redirectUri: Scalars['String']['output'];
 };
 
 export type ListFilterInputTypeOfAuthenticationRequestFilterInput = {
@@ -723,6 +814,8 @@ export type QueryTransactionsByAccountIdArgs = {
   last?: InputMaybe<Scalars['Int']['input']>;
 };
 
+export type SetBankAccountIncludeInAnalyticsError = BankAccountNotFoundError;
+
 export type SetBankAccountIncludeInAnalyticsInput = {
   /** The id of the bank account to update. */
   bankAccountId: Scalars['UUID']['input'];
@@ -733,6 +826,7 @@ export type SetBankAccountIncludeInAnalyticsInput = {
 export type SetBankAccountIncludeInAnalyticsPayload = {
   __typename: 'SetBankAccountIncludeInAnalyticsPayload';
   bankAccount: Maybe<BankAccount>;
+  errors: Maybe<Array<SetBankAccountIncludeInAnalyticsError>>;
 };
 
 export type SpendingByPayee = {
@@ -843,6 +937,15 @@ export type TransactionFilterInput = {
   valueDate?: InputMaybe<DateTimeOperationFilterInput>;
 };
 
+/** The requested transaction doesn't exist. */
+export type TransactionNotFoundError = Error & {
+  __typename: 'TransactionNotFoundError';
+  /** The id of the transaction. */
+  id: Scalars['UUID']['output'];
+  /** Describes the error. */
+  message: Scalars['String']['output'];
+};
+
 export enum TransactionStatus {
   Booked = 'BOOKED',
   Pending = 'PENDING'
@@ -853,6 +956,15 @@ export type TransactionStatusOperationFilterInput = {
   in?: InputMaybe<Array<TransactionStatus>>;
   neq?: InputMaybe<TransactionStatus>;
   nin?: InputMaybe<Array<TransactionStatus>>;
+};
+
+/** The transaction can't be deleted while its account is synchronized, as the synchronization would recreate it. */
+export type TransactionSynchronizedError = Error & {
+  __typename: 'TransactionSynchronizedError';
+  /** The id of the transaction. */
+  id: Scalars['UUID']['output'];
+  /** Describes the error. */
+  message: Scalars['String']['output'];
 };
 
 /** A connection to a list of items. */
@@ -895,6 +1007,8 @@ export type TransactionsEdge = {
   node: Transaction;
 };
 
+export type UpdateBankAccountError = BankAccountNotFoundError;
+
 /** Payload required to update a bank account through the API. */
 export type UpdateBankAccountInput = {
   /** A description of this account. If empty, a synchronized account shows its bank's description again. */
@@ -908,7 +1022,10 @@ export type UpdateBankAccountInput = {
 export type UpdateBankAccountPayload = {
   __typename: 'UpdateBankAccountPayload';
   bankAccount: Maybe<BankAccount>;
+  errors: Maybe<Array<UpdateBankAccountError>>;
 };
+
+export type UpdateBankingInstitutionError = BankingInstitutionNotFoundError;
 
 /** Payload required to update a banking institution through the API. */
 export type UpdateBankingInstitutionInput = {
@@ -927,7 +1044,10 @@ export type UpdateBankingInstitutionInput = {
 export type UpdateBankingInstitutionPayload = {
   __typename: 'UpdateBankingInstitutionPayload';
   bankingInstitution: Maybe<BankingInstitution>;
+  errors: Maybe<Array<UpdateBankingInstitutionError>>;
 };
+
+export type UpdateTransactionError = TransactionNotFoundError;
 
 /** Payload required to update a transaction through the API. */
 export type UpdateTransactionInput = {
@@ -941,6 +1061,7 @@ export type UpdateTransactionInput = {
 
 export type UpdateTransactionPayload = {
   __typename: 'UpdateTransactionPayload';
+  errors: Maybe<Array<UpdateTransactionError>>;
   transaction: Maybe<Transaction>;
 };
 
@@ -990,14 +1111,22 @@ export type CreateAuthenticationRequestMutationVariables = Exact<{
 }>;
 
 
-export type CreateAuthenticationRequestMutation = { createAuthenticationRequest: { __typename: 'CreateAuthenticationRequestPayload', authenticationRequest: { __typename: 'AuthenticationRequest', id: unknown | null, externalId: string | null, status: AuthenticationStatus, authenticationLink: unknown, associatedAccounts: Array<{ __typename: 'BankAccount', id: unknown | null }> } | null } };
+export type CreateAuthenticationRequestMutation = { createAuthenticationRequest: { __typename: 'CreateAuthenticationRequestPayload', authenticationRequest: { __typename: 'AuthenticationRequest', id: unknown | null, externalId: string | null, status: AuthenticationStatus, authenticationLink: unknown, associatedAccounts: Array<{ __typename: 'BankAccount', id: unknown | null }> } | null, errors: Array<
+      | { __typename: 'BankDataProviderError', message: string }
+      | { __typename: 'BankingInstitutionNotFoundError', message: string }
+      | { __typename: 'InstitutionNotConnectableError', message: string }
+      | { __typename: 'InvalidRedirectUriError', message: string }
+    > | null } };
 
 export type DeleteAuthenticationRequestMutationVariables = Exact<{
   authenticationId: Scalars['UUID']['input'];
 }>;
 
 
-export type DeleteAuthenticationRequestMutation = { deleteAuthenticationRequest: { __typename: 'DeleteAuthenticationRequestPayload', deleteResponse: { __typename: 'DeleteResponse', deletedId: unknown } | null } };
+export type DeleteAuthenticationRequestMutation = { deleteAuthenticationRequest: { __typename: 'DeleteAuthenticationRequestPayload', deleteResponse: { __typename: 'DeleteResponse', deletedId: unknown } | null, errors: Array<
+      | { __typename: 'AuthenticationRequestNotFoundError', message: string }
+      | { __typename: 'BankDataProviderError', message: string }
+    > | null } };
 
 export type SetBankAccountIncludeInAnalyticsMutationVariables = Exact<{
   bankAccountId: Scalars['UUID']['input'];
@@ -1005,7 +1134,7 @@ export type SetBankAccountIncludeInAnalyticsMutationVariables = Exact<{
 }>;
 
 
-export type SetBankAccountIncludeInAnalyticsMutation = { setBankAccountIncludeInAnalytics: { __typename: 'SetBankAccountIncludeInAnalyticsPayload', bankAccount: { __typename: 'BankAccount', id: unknown | null, includeInAnalytics: boolean } | null } };
+export type SetBankAccountIncludeInAnalyticsMutation = { setBankAccountIncludeInAnalytics: { __typename: 'SetBankAccountIncludeInAnalyticsPayload', bankAccount: { __typename: 'BankAccount', id: unknown | null, includeInAnalytics: boolean } | null, errors: Array<{ __typename: 'BankAccountNotFoundError', message: string }> | null } };
 
 export type GetAuthRequestWithAccountsQueryVariables = Exact<{
   authenticationId: Scalars['UUID']['input'];
@@ -1094,9 +1223,9 @@ export const AuthRequestWithAccountsFragmentDoc = {"kind":"Document","definition
 export const BankAccountDetailsFragmentDoc = {"kind":"Document","definitions":[{"kind":"FragmentDefinition","name":{"kind":"Name","value":"BankAccountDetails"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"BankAccount"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"iban"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"description"}},{"kind":"Field","name":{"kind":"Name","value":"accountType"}},{"kind":"Field","name":{"kind":"Name","value":"balance"}},{"kind":"Field","name":{"kind":"Name","value":"currency"}},{"kind":"Field","name":{"kind":"Name","value":"ownerName"}},{"kind":"Field","name":{"kind":"Name","value":"includeInAnalytics"}},{"kind":"Field","name":{"kind":"Name","value":"associatedInstitution"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"bic"}},{"kind":"Field","name":{"kind":"Name","value":"logoUri"}}]}}]}}]} as unknown as DocumentNode<BankAccountDetailsFragment, unknown>;
 export const BankAccountSummaryFragmentDoc = {"kind":"Document","definitions":[{"kind":"FragmentDefinition","name":{"kind":"Name","value":"BankAccountSummary"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"BankAccount"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"iban"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"balance"}},{"kind":"Field","name":{"kind":"Name","value":"currency"}},{"kind":"Field","name":{"kind":"Name","value":"includeInAnalytics"}},{"kind":"Field","name":{"kind":"Name","value":"associatedInstitution"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"logoUri"}}]}},{"kind":"Field","name":{"kind":"Name","value":"syncStatus"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"SyncStatusFields"}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"SyncStatusFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"SyncStatus"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"state"}},{"kind":"Field","name":{"kind":"Name","value":"lastSuccessfulSync"}},{"kind":"Field","name":{"kind":"Name","value":"lastError"}},{"kind":"Field","name":{"kind":"Name","value":"nextRetry"}}]}}]} as unknown as DocumentNode<BankAccountSummaryFragment, unknown>;
 export const TransactionFragmentDoc = {"kind":"Document","definitions":[{"kind":"FragmentDefinition","name":{"kind":"Name","value":"Transaction"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Transaction"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"date"}},{"kind":"Field","name":{"kind":"Name","value":"amount"}},{"kind":"Field","name":{"kind":"Name","value":"payer"}},{"kind":"Field","name":{"kind":"Name","value":"payee"}},{"kind":"Field","name":{"kind":"Name","value":"description"}},{"kind":"Field","name":{"kind":"Name","value":"currency"}},{"kind":"Field","name":{"kind":"Name","value":"status"}}]}}]} as unknown as DocumentNode<TransactionFragment, unknown>;
-export const CreateAuthenticationRequestDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"CreateAuthenticationRequest"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"institutionId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"redirectUri"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"createAuthenticationRequest"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"institutionId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"institutionId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"redirectUri"},"value":{"kind":"Variable","name":{"kind":"Name","value":"redirectUri"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"authenticationRequest"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"externalId"}},{"kind":"Field","name":{"kind":"Name","value":"associatedAccounts"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}}]}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"authenticationLink"}}]}}]}}]}}]} as unknown as DocumentNode<CreateAuthenticationRequestMutation, CreateAuthenticationRequestMutationVariables>;
-export const DeleteAuthenticationRequestDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"DeleteAuthenticationRequest"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"authenticationId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"deleteAuthenticationRequest"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"authenticationId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"authenticationId"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"deleteResponse"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"deletedId"}}]}}]}}]}}]} as unknown as DocumentNode<DeleteAuthenticationRequestMutation, DeleteAuthenticationRequestMutationVariables>;
-export const SetBankAccountIncludeInAnalyticsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SetBankAccountIncludeInAnalytics"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"bankAccountId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"includeInAnalytics"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Boolean"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"setBankAccountIncludeInAnalytics"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"bankAccountId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"bankAccountId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"includeInAnalytics"},"value":{"kind":"Variable","name":{"kind":"Name","value":"includeInAnalytics"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"bankAccount"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"includeInAnalytics"}}]}}]}}]}}]} as unknown as DocumentNode<SetBankAccountIncludeInAnalyticsMutation, SetBankAccountIncludeInAnalyticsMutationVariables>;
+export const CreateAuthenticationRequestDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"CreateAuthenticationRequest"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"institutionId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"redirectUri"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"createAuthenticationRequest"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"institutionId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"institutionId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"redirectUri"},"value":{"kind":"Variable","name":{"kind":"Name","value":"redirectUri"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"authenticationRequest"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"externalId"}},{"kind":"Field","name":{"kind":"Name","value":"associatedAccounts"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}}]}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"authenticationLink"}}]}},{"kind":"Field","name":{"kind":"Name","value":"errors"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Error"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"message"}}]}}]}}]}}]}}]} as unknown as DocumentNode<CreateAuthenticationRequestMutation, CreateAuthenticationRequestMutationVariables>;
+export const DeleteAuthenticationRequestDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"DeleteAuthenticationRequest"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"authenticationId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"deleteAuthenticationRequest"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"authenticationId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"authenticationId"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"deleteResponse"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"deletedId"}}]}},{"kind":"Field","name":{"kind":"Name","value":"errors"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Error"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"message"}}]}}]}}]}}]}}]} as unknown as DocumentNode<DeleteAuthenticationRequestMutation, DeleteAuthenticationRequestMutationVariables>;
+export const SetBankAccountIncludeInAnalyticsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SetBankAccountIncludeInAnalytics"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"bankAccountId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"includeInAnalytics"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Boolean"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"setBankAccountIncludeInAnalytics"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"bankAccountId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"bankAccountId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"includeInAnalytics"},"value":{"kind":"Variable","name":{"kind":"Name","value":"includeInAnalytics"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"bankAccount"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"includeInAnalytics"}}]}},{"kind":"Field","name":{"kind":"Name","value":"errors"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Error"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"message"}}]}}]}}]}}]}}]} as unknown as DocumentNode<SetBankAccountIncludeInAnalyticsMutation, SetBankAccountIncludeInAnalyticsMutationVariables>;
 export const GetAuthRequestWithAccountsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetAuthRequestWithAccounts"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"authenticationId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"authenticationRequest"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"authenticationId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"authenticationId"}}},{"kind":"Argument","name":{"kind":"Name","value":"refresh"},"value":{"kind":"BooleanValue","value":true}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"AuthRequestWithAccounts"}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"SyncStatusFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"SyncStatus"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"state"}},{"kind":"Field","name":{"kind":"Name","value":"lastSuccessfulSync"}},{"kind":"Field","name":{"kind":"Name","value":"lastError"}},{"kind":"Field","name":{"kind":"Name","value":"nextRetry"}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"AuthRequestWithAccounts"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"AuthenticationRequest"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"externalId"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"authenticationLink"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"accessExpiresAt"}},{"kind":"Field","name":{"kind":"Name","value":"institution"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"bic"}},{"kind":"Field","name":{"kind":"Name","value":"logoUri"}},{"kind":"Field","name":{"kind":"Name","value":"discontinued"}}]}},{"kind":"Field","name":{"kind":"Name","value":"associatedAccounts"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"externalId"}},{"kind":"Field","name":{"kind":"Name","value":"iban"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"description"}},{"kind":"Field","name":{"kind":"Name","value":"accountType"}},{"kind":"Field","name":{"kind":"Name","value":"balance"}},{"kind":"Field","name":{"kind":"Name","value":"currency"}},{"kind":"Field","name":{"kind":"Name","value":"ownerName"}},{"kind":"Field","name":{"kind":"Name","value":"includeInAnalytics"}},{"kind":"Field","name":{"kind":"Name","value":"associatedInstitution"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"bic"}},{"kind":"Field","name":{"kind":"Name","value":"logoUri"}},{"kind":"Field","name":{"kind":"Name","value":"discontinued"}}]}},{"kind":"Field","name":{"kind":"Name","value":"syncStatus"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"SyncStatusFields"}}]}}]}}]}}]} as unknown as DocumentNode<GetAuthRequestWithAccountsQuery, GetAuthRequestWithAccountsQueryVariables>;
 export const GetAuthRequestsWithAccountsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetAuthRequestsWithAccounts"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"authenticationRequests"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"AuthRequestWithAccounts"}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"SyncStatusFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"SyncStatus"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"state"}},{"kind":"Field","name":{"kind":"Name","value":"lastSuccessfulSync"}},{"kind":"Field","name":{"kind":"Name","value":"lastError"}},{"kind":"Field","name":{"kind":"Name","value":"nextRetry"}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"AuthRequestWithAccounts"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"AuthenticationRequest"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"externalId"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"authenticationLink"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"accessExpiresAt"}},{"kind":"Field","name":{"kind":"Name","value":"institution"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"bic"}},{"kind":"Field","name":{"kind":"Name","value":"logoUri"}},{"kind":"Field","name":{"kind":"Name","value":"discontinued"}}]}},{"kind":"Field","name":{"kind":"Name","value":"associatedAccounts"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"externalId"}},{"kind":"Field","name":{"kind":"Name","value":"iban"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"description"}},{"kind":"Field","name":{"kind":"Name","value":"accountType"}},{"kind":"Field","name":{"kind":"Name","value":"balance"}},{"kind":"Field","name":{"kind":"Name","value":"currency"}},{"kind":"Field","name":{"kind":"Name","value":"ownerName"}},{"kind":"Field","name":{"kind":"Name","value":"includeInAnalytics"}},{"kind":"Field","name":{"kind":"Name","value":"associatedInstitution"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"bic"}},{"kind":"Field","name":{"kind":"Name","value":"logoUri"}},{"kind":"Field","name":{"kind":"Name","value":"discontinued"}}]}},{"kind":"Field","name":{"kind":"Name","value":"syncStatus"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"SyncStatusFields"}}]}}]}}]}}]} as unknown as DocumentNode<GetAuthRequestsWithAccountsQuery, GetAuthRequestsWithAccountsQueryVariables>;
 export const GetAuthenticationRequestDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetAuthenticationRequest"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"authenticationId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"authenticationRequest"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"authenticationId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"authenticationId"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"externalId"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"authenticationLink"}},{"kind":"Field","name":{"kind":"Name","value":"associatedAccounts"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}}]}}]}}]}}]} as unknown as DocumentNode<GetAuthenticationRequestQuery, GetAuthenticationRequestQueryVariables>;

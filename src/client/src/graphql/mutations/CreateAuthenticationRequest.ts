@@ -14,6 +14,11 @@ export const CreateAuthenticationRequest = graphql(`
         status
         authenticationLink
       }
+      errors {
+        ... on Error {
+          message
+        }
+      }
     }
   }
 `);
