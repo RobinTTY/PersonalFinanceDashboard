@@ -45,11 +45,7 @@ export function AccountsHeader({
             <Menu.Target>
               <UnstyledButton className={classes.accountButton}>
                 <Stack align="center" gap={6}>
-                  <Avatar
-                    src={institution?.logoUri ? String(institution.logoUri) : undefined}
-                    radius="xl"
-                    size="lg"
-                  >
+                  <Avatar src={institution?.logoUri} alt={institution?.name} radius="xl" size="lg">
                     {institution ? getInitials(institution.name) : <IconBuildingBank size={20} />}
                   </Avatar>
                   <Group gap={4} wrap="nowrap" align="center">
@@ -64,8 +60,8 @@ export function AccountsHeader({
             <Menu.Dropdown>
               {accounts.map((account) => (
                 <Menu.Item
-                  key={String(account.id)}
-                  onClick={() => onAccountChange(String(account.id))}
+                  key={account.id}
+                  onClick={() => onAccountChange(account.id)}
                   rightSection={<SyncStatusDot status={account.syncStatus} />}
                 >
                   {account.name ?? account.iban ?? 'Unnamed account'}

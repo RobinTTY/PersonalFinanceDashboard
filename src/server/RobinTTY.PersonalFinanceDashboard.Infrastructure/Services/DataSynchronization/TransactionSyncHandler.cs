@@ -124,7 +124,7 @@ public class TransactionSyncHandler(
         // The access expiry depends on each request's validity, so it's checked after loading
         return accounts
             .Where(account => account.Requests.Any(request => request.IsActive(utcNow)))
-            .Select(account => new SyncedAccount(account.Id!.Value, account.Source, account.ExternalId!))
+            .Select(account => new SyncedAccount(account.Id, account.Source, account.ExternalId!))
             .ToList();
     }
 

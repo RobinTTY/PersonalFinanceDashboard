@@ -164,7 +164,7 @@ public sealed class AuthenticationRequestRepositoryTests : IDisposable
     {
         var request = TestData.Request(RequestId, _env.UtcNow.AddDays(-1));
         await _env.Seed(request);
-        return request.Id!.Value;
+        return request.Id;
     }
 
     private async Task<List<AuthenticationRequest>> GetRequests()

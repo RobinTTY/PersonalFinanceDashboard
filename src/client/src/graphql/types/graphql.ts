@@ -20,8 +20,8 @@ export type Scalars = {
   DateTime: { input: Date; output: Date; }
   /** The `Decimal` scalar type represents a decimal floating-point number. */
   Decimal: { input: number; output: number; }
-  URL: { input: unknown; output: unknown; }
-  UUID: { input: unknown; output: unknown; }
+  URL: { input: string; output: string; }
+  UUID: { input: string; output: string; }
 };
 
 export type AuthenticationRequest = {
@@ -33,7 +33,7 @@ export type AuthenticationRequest = {
   authenticationLink: Scalars['URL']['output'];
   createdAt: Scalars['DateTime']['output'];
   externalId: Maybe<Scalars['String']['output']>;
-  id: Maybe<Scalars['UUID']['output']>;
+  id: Scalars['UUID']['output'];
   institution: Maybe<BankingInstitution>;
   source: DataSource;
   status: AuthenticationStatus;
@@ -90,7 +90,7 @@ export type BankAccount = {
   description: Maybe<Scalars['String']['output']>;
   externalId: Maybe<Scalars['String']['output']>;
   iban: Maybe<Scalars['String']['output']>;
-  id: Maybe<Scalars['UUID']['output']>;
+  id: Scalars['UUID']['output'];
   includeInAnalytics: Scalars['Boolean']['output'];
   maskedPan: Maybe<Scalars['String']['output']>;
   name: Maybe<Scalars['String']['output']>;
@@ -178,7 +178,7 @@ export type BankingInstitution = {
   countries: Array<Scalars['String']['output']>;
   discontinued: Scalars['Boolean']['output'];
   externalId: Maybe<Scalars['String']['output']>;
-  id: Maybe<Scalars['UUID']['output']>;
+  id: Scalars['UUID']['output'];
   logoUri: Scalars['URL']['output'];
   name: Scalars['String']['output'];
   source: DataSource;
@@ -907,7 +907,7 @@ export type Transaction = {
   date: Maybe<Scalars['DateTime']['output']>;
   description: Maybe<Scalars['String']['output']>;
   externalId: Maybe<Scalars['String']['output']>;
-  id: Maybe<Scalars['UUID']['output']>;
+  id: Scalars['UUID']['output'];
   notes: Maybe<Scalars['String']['output']>;
   payee: Maybe<Scalars['String']['output']>;
   payer: Maybe<Scalars['String']['output']>;
@@ -1095,15 +1095,15 @@ export type UuidOperationFilterInput = {
   nlte?: InputMaybe<Scalars['UUID']['input']>;
 };
 
-export type AuthRequestWithAccountsFragment = { __typename: 'AuthenticationRequest', id: unknown | null, externalId: string | null, status: AuthenticationStatus, authenticationLink: unknown, createdAt: Date, accessExpiresAt: Date, institution: { __typename: 'BankingInstitution', id: unknown | null, name: string, bic: string, logoUri: unknown, discontinued: boolean } | null, associatedAccounts: Array<{ __typename: 'BankAccount', id: unknown | null, externalId: string | null, iban: string | null, name: string | null, description: string | null, accountType: string | null, balance: number | null, currency: string | null, ownerName: string | null, includeInAnalytics: boolean, associatedInstitution: { __typename: 'BankingInstitution', id: unknown | null, name: string, bic: string, logoUri: unknown, discontinued: boolean } | null, syncStatus: { __typename: 'SyncStatus', state: SyncState, lastSuccessfulSync: Date | null, lastError: string | null, nextRetry: Date | null } }> };
+export type AuthRequestWithAccountsFragment = { __typename: 'AuthenticationRequest', id: string, externalId: string | null, status: AuthenticationStatus, authenticationLink: string, createdAt: Date, accessExpiresAt: Date, institution: { __typename: 'BankingInstitution', id: string, name: string, bic: string, logoUri: string, discontinued: boolean } | null, associatedAccounts: Array<{ __typename: 'BankAccount', id: string, externalId: string | null, iban: string | null, name: string | null, description: string | null, accountType: string | null, balance: number | null, currency: string | null, ownerName: string | null, includeInAnalytics: boolean, associatedInstitution: { __typename: 'BankingInstitution', id: string, name: string, bic: string, logoUri: string, discontinued: boolean } | null, syncStatus: { __typename: 'SyncStatus', state: SyncState, lastSuccessfulSync: Date | null, lastError: string | null, nextRetry: Date | null } }> };
 
-export type BankAccountDetailsFragment = { __typename: 'BankAccount', id: unknown | null, iban: string | null, name: string | null, description: string | null, accountType: string | null, balance: number | null, currency: string | null, ownerName: string | null, includeInAnalytics: boolean, associatedInstitution: { __typename: 'BankingInstitution', name: string, bic: string, logoUri: unknown } | null };
+export type BankAccountDetailsFragment = { __typename: 'BankAccount', id: string, iban: string | null, name: string | null, description: string | null, accountType: string | null, balance: number | null, currency: string | null, ownerName: string | null, includeInAnalytics: boolean, associatedInstitution: { __typename: 'BankingInstitution', name: string, bic: string, logoUri: string } | null };
 
-export type BankAccountSummaryFragment = { __typename: 'BankAccount', id: unknown | null, iban: string | null, name: string | null, balance: number | null, currency: string | null, includeInAnalytics: boolean, associatedInstitution: { __typename: 'BankingInstitution', name: string, logoUri: unknown } | null, syncStatus: { __typename: 'SyncStatus', state: SyncState, lastSuccessfulSync: Date | null, lastError: string | null, nextRetry: Date | null } };
+export type BankAccountSummaryFragment = { __typename: 'BankAccount', id: string, iban: string | null, name: string | null, balance: number | null, currency: string | null, includeInAnalytics: boolean, associatedInstitution: { __typename: 'BankingInstitution', name: string, logoUri: string } | null, syncStatus: { __typename: 'SyncStatus', state: SyncState, lastSuccessfulSync: Date | null, lastError: string | null, nextRetry: Date | null } };
 
 export type SyncStatusFieldsFragment = { __typename: 'SyncStatus', state: SyncState, lastSuccessfulSync: Date | null, lastError: string | null, nextRetry: Date | null };
 
-export type TransactionFragment = { __typename: 'Transaction', id: unknown | null, date: Date | null, amount: number, payer: string | null, payee: string | null, description: string | null, currency: string, status: TransactionStatus };
+export type TransactionFragment = { __typename: 'Transaction', id: string, date: Date | null, amount: number, payer: string | null, payee: string | null, description: string | null, currency: string, status: TransactionStatus };
 
 export type CreateAuthenticationRequestMutationVariables = Exact<{
   institutionId: Scalars['UUID']['input'];
@@ -1111,7 +1111,7 @@ export type CreateAuthenticationRequestMutationVariables = Exact<{
 }>;
 
 
-export type CreateAuthenticationRequestMutation = { createAuthenticationRequest: { __typename: 'CreateAuthenticationRequestPayload', authenticationRequest: { __typename: 'AuthenticationRequest', id: unknown | null, externalId: string | null, status: AuthenticationStatus, authenticationLink: unknown, associatedAccounts: Array<{ __typename: 'BankAccount', id: unknown | null }> } | null, errors: Array<
+export type CreateAuthenticationRequestMutation = { createAuthenticationRequest: { __typename: 'CreateAuthenticationRequestPayload', authenticationRequest: { __typename: 'AuthenticationRequest', id: string, externalId: string | null, status: AuthenticationStatus, authenticationLink: string, associatedAccounts: Array<{ __typename: 'BankAccount', id: string }> } | null, errors: Array<
       | { __typename: 'BankDataProviderError', message: string }
       | { __typename: 'BankingInstitutionNotFoundError', message: string }
       | { __typename: 'InstitutionNotConnectableError', message: string }
@@ -1123,7 +1123,7 @@ export type DeleteAuthenticationRequestMutationVariables = Exact<{
 }>;
 
 
-export type DeleteAuthenticationRequestMutation = { deleteAuthenticationRequest: { __typename: 'DeleteAuthenticationRequestPayload', deleteResponse: { __typename: 'DeleteResponse', deletedId: unknown } | null, errors: Array<
+export type DeleteAuthenticationRequestMutation = { deleteAuthenticationRequest: { __typename: 'DeleteAuthenticationRequestPayload', deleteResponse: { __typename: 'DeleteResponse', deletedId: string } | null, errors: Array<
       | { __typename: 'AuthenticationRequestNotFoundError', message: string }
       | { __typename: 'BankDataProviderError', message: string }
     > | null } };
@@ -1134,40 +1134,40 @@ export type SetBankAccountIncludeInAnalyticsMutationVariables = Exact<{
 }>;
 
 
-export type SetBankAccountIncludeInAnalyticsMutation = { setBankAccountIncludeInAnalytics: { __typename: 'SetBankAccountIncludeInAnalyticsPayload', bankAccount: { __typename: 'BankAccount', id: unknown | null, includeInAnalytics: boolean } | null, errors: Array<{ __typename: 'BankAccountNotFoundError', message: string }> | null } };
+export type SetBankAccountIncludeInAnalyticsMutation = { setBankAccountIncludeInAnalytics: { __typename: 'SetBankAccountIncludeInAnalyticsPayload', bankAccount: { __typename: 'BankAccount', id: string, includeInAnalytics: boolean } | null, errors: Array<{ __typename: 'BankAccountNotFoundError', message: string }> | null } };
 
 export type GetAuthRequestWithAccountsQueryVariables = Exact<{
   authenticationId: Scalars['UUID']['input'];
 }>;
 
 
-export type GetAuthRequestWithAccountsQuery = { authenticationRequest: { __typename: 'AuthenticationRequest', id: unknown | null, externalId: string | null, status: AuthenticationStatus, authenticationLink: unknown, createdAt: Date, accessExpiresAt: Date, institution: { __typename: 'BankingInstitution', id: unknown | null, name: string, bic: string, logoUri: unknown, discontinued: boolean } | null, associatedAccounts: Array<{ __typename: 'BankAccount', id: unknown | null, externalId: string | null, iban: string | null, name: string | null, description: string | null, accountType: string | null, balance: number | null, currency: string | null, ownerName: string | null, includeInAnalytics: boolean, associatedInstitution: { __typename: 'BankingInstitution', id: unknown | null, name: string, bic: string, logoUri: unknown, discontinued: boolean } | null, syncStatus: { __typename: 'SyncStatus', state: SyncState, lastSuccessfulSync: Date | null, lastError: string | null, nextRetry: Date | null } }> } | null };
+export type GetAuthRequestWithAccountsQuery = { authenticationRequest: { __typename: 'AuthenticationRequest', id: string, externalId: string | null, status: AuthenticationStatus, authenticationLink: string, createdAt: Date, accessExpiresAt: Date, institution: { __typename: 'BankingInstitution', id: string, name: string, bic: string, logoUri: string, discontinued: boolean } | null, associatedAccounts: Array<{ __typename: 'BankAccount', id: string, externalId: string | null, iban: string | null, name: string | null, description: string | null, accountType: string | null, balance: number | null, currency: string | null, ownerName: string | null, includeInAnalytics: boolean, associatedInstitution: { __typename: 'BankingInstitution', id: string, name: string, bic: string, logoUri: string, discontinued: boolean } | null, syncStatus: { __typename: 'SyncStatus', state: SyncState, lastSuccessfulSync: Date | null, lastError: string | null, nextRetry: Date | null } }> } | null };
 
 export type GetAuthRequestsWithAccountsQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type GetAuthRequestsWithAccountsQuery = { authenticationRequests: Array<{ __typename: 'AuthenticationRequest', id: unknown | null, externalId: string | null, status: AuthenticationStatus, authenticationLink: unknown, createdAt: Date, accessExpiresAt: Date, institution: { __typename: 'BankingInstitution', id: unknown | null, name: string, bic: string, logoUri: unknown, discontinued: boolean } | null, associatedAccounts: Array<{ __typename: 'BankAccount', id: unknown | null, externalId: string | null, iban: string | null, name: string | null, description: string | null, accountType: string | null, balance: number | null, currency: string | null, ownerName: string | null, includeInAnalytics: boolean, associatedInstitution: { __typename: 'BankingInstitution', id: unknown | null, name: string, bic: string, logoUri: unknown, discontinued: boolean } | null, syncStatus: { __typename: 'SyncStatus', state: SyncState, lastSuccessfulSync: Date | null, lastError: string | null, nextRetry: Date | null } }> }> };
+export type GetAuthRequestsWithAccountsQuery = { authenticationRequests: Array<{ __typename: 'AuthenticationRequest', id: string, externalId: string | null, status: AuthenticationStatus, authenticationLink: string, createdAt: Date, accessExpiresAt: Date, institution: { __typename: 'BankingInstitution', id: string, name: string, bic: string, logoUri: string, discontinued: boolean } | null, associatedAccounts: Array<{ __typename: 'BankAccount', id: string, externalId: string | null, iban: string | null, name: string | null, description: string | null, accountType: string | null, balance: number | null, currency: string | null, ownerName: string | null, includeInAnalytics: boolean, associatedInstitution: { __typename: 'BankingInstitution', id: string, name: string, bic: string, logoUri: string, discontinued: boolean } | null, syncStatus: { __typename: 'SyncStatus', state: SyncState, lastSuccessfulSync: Date | null, lastError: string | null, nextRetry: Date | null } }> }> };
 
 export type GetAuthenticationRequestQueryVariables = Exact<{
   authenticationId: Scalars['UUID']['input'];
 }>;
 
 
-export type GetAuthenticationRequestQuery = { authenticationRequest: { __typename: 'AuthenticationRequest', id: unknown | null, externalId: string | null, status: AuthenticationStatus, authenticationLink: unknown, associatedAccounts: Array<{ __typename: 'BankAccount', id: unknown | null }> } | null };
+export type GetAuthenticationRequestQuery = { authenticationRequest: { __typename: 'AuthenticationRequest', id: string, externalId: string | null, status: AuthenticationStatus, authenticationLink: string, associatedAccounts: Array<{ __typename: 'BankAccount', id: string }> } | null };
 
 export type GetBankAccountQueryVariables = Exact<{
   accountId: Scalars['UUID']['input'];
 }>;
 
 
-export type GetBankAccountQuery = { bankAccount: { __typename: 'BankAccount', id: unknown | null, iban: string | null, name: string | null, description: string | null, accountType: string | null, balance: number | null, currency: string | null, ownerName: string | null, includeInAnalytics: boolean, associatedInstitution: { __typename: 'BankingInstitution', name: string, bic: string, logoUri: unknown } | null } | null };
+export type GetBankAccountQuery = { bankAccount: { __typename: 'BankAccount', id: string, iban: string | null, name: string | null, description: string | null, accountType: string | null, balance: number | null, currency: string | null, ownerName: string | null, includeInAnalytics: boolean, associatedInstitution: { __typename: 'BankingInstitution', name: string, bic: string, logoUri: string } | null } | null };
 
 export type GetBankAccountsQueryVariables = Exact<{
   first: Scalars['Int']['input'];
 }>;
 
 
-export type GetBankAccountsQuery = { bankAccounts: { __typename: 'BankAccountsConnection', nodes: Array<{ __typename: 'BankAccount', id: unknown | null, iban: string | null, name: string | null, balance: number | null, currency: string | null, includeInAnalytics: boolean, associatedInstitution: { __typename: 'BankingInstitution', name: string, logoUri: unknown } | null, syncStatus: { __typename: 'SyncStatus', state: SyncState, lastSuccessfulSync: Date | null, lastError: string | null, nextRetry: Date | null } }> | null, pageInfo: { __typename: 'PageInfo', hasNextPage: boolean } } | null };
+export type GetBankAccountsQuery = { bankAccounts: { __typename: 'BankAccountsConnection', nodes: Array<{ __typename: 'BankAccount', id: string, iban: string | null, name: string | null, balance: number | null, currency: string | null, includeInAnalytics: boolean, associatedInstitution: { __typename: 'BankingInstitution', name: string, logoUri: string } | null, syncStatus: { __typename: 'SyncStatus', state: SyncState, lastSuccessfulSync: Date | null, lastError: string | null, nextRetry: Date | null } }> | null, pageInfo: { __typename: 'PageInfo', hasNextPage: boolean } } | null };
 
 export type GetBankingInstitutionsQueryVariables = Exact<{
   countryCode?: InputMaybe<Scalars['String']['input']>;
@@ -1175,12 +1175,12 @@ export type GetBankingInstitutionsQueryVariables = Exact<{
 }>;
 
 
-export type GetBankingInstitutionsQuery = { bankingInstitutions: { __typename: 'BankingInstitutionsConnection', pageInfo: { __typename: 'PageInfo', hasNextPage: boolean, hasPreviousPage: boolean, startCursor: string | null, endCursor: string | null }, edges: Array<{ __typename: 'BankingInstitutionsEdge', node: { __typename: 'BankingInstitution', id: unknown | null, source: DataSource, name: string, bic: string, logoUri: unknown, countries: Array<string> } }> | null } | null };
+export type GetBankingInstitutionsQuery = { bankingInstitutions: { __typename: 'BankingInstitutionsConnection', pageInfo: { __typename: 'PageInfo', hasNextPage: boolean, hasPreviousPage: boolean, startCursor: string | null, endCursor: string | null }, edges: Array<{ __typename: 'BankingInstitutionsEdge', node: { __typename: 'BankingInstitution', id: string, source: DataSource, name: string, bic: string, logoUri: string, countries: Array<string> } }> | null } | null };
 
 export type GetNetWorthHistoryQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type GetNetWorthHistoryQuery = { bankAccounts: { __typename: 'BankAccountsConnection', nodes: Array<{ __typename: 'BankAccount', id: unknown | null, syncStatus: { __typename: 'SyncStatus', state: SyncState } }> | null } | null, netWorthHistory: Array<{ __typename: 'NetWorthSeries', currency: string | null, points: Array<{ __typename: 'NetWorthPoint', date: Date, value: number }> }> };
+export type GetNetWorthHistoryQuery = { bankAccounts: { __typename: 'BankAccountsConnection', nodes: Array<{ __typename: 'BankAccount', id: string, syncStatus: { __typename: 'SyncStatus', state: SyncState } }> | null } | null, netWorthHistory: Array<{ __typename: 'NetWorthSeries', currency: string | null, points: Array<{ __typename: 'NetWorthPoint', date: Date, value: number }> }> };
 
 export type GetPayeeTransactionsQueryVariables = Exact<{
   from: Scalars['Date']['input'];
@@ -1192,7 +1192,7 @@ export type GetPayeeTransactionsQueryVariables = Exact<{
 }>;
 
 
-export type GetPayeeTransactionsQuery = { payeeTransactions: { __typename: 'PayeeTransactionsConnection', pageInfo: { __typename: 'PageInfo', hasNextPage: boolean, endCursor: string | null }, edges: Array<{ __typename: 'PayeeTransactionsEdge', node: { __typename: 'Transaction', id: unknown | null, date: Date | null, amount: number, currency: string, description: string | null, bankAccount: { __typename: 'BankAccount', id: unknown | null, name: string | null } | null } }> | null } | null };
+export type GetPayeeTransactionsQuery = { payeeTransactions: { __typename: 'PayeeTransactionsConnection', pageInfo: { __typename: 'PageInfo', hasNextPage: boolean, endCursor: string | null }, edges: Array<{ __typename: 'PayeeTransactionsEdge', node: { __typename: 'Transaction', id: string, date: Date | null, amount: number, currency: string, description: string | null, bankAccount: { __typename: 'BankAccount', id: string, name: string | null } | null } }> | null } | null };
 
 export type GetSpendingByPayeeQueryVariables = Exact<{
   from: Scalars['Date']['input'];
@@ -1211,7 +1211,7 @@ export type GetTransactionsByAccountIdQueryVariables = Exact<{
 }>;
 
 
-export type GetTransactionsByAccountIdQuery = { transactionsByAccountId: { __typename: 'TransactionsByAccountIdConnection', pageInfo: { __typename: 'PageInfo', hasNextPage: boolean, startCursor: string | null, endCursor: string | null }, edges: Array<{ __typename: 'TransactionsByAccountIdEdge', node: { __typename: 'Transaction', id: unknown | null, date: Date | null, amount: number, payer: string | null, payee: string | null, description: string | null, currency: string, status: TransactionStatus } }> | null } | null };
+export type GetTransactionsByAccountIdQuery = { transactionsByAccountId: { __typename: 'TransactionsByAccountIdConnection', pageInfo: { __typename: 'PageInfo', hasNextPage: boolean, startCursor: string | null, endCursor: string | null }, edges: Array<{ __typename: 'TransactionsByAccountIdEdge', node: { __typename: 'Transaction', id: string, date: Date | null, amount: number, payer: string | null, payee: string | null, description: string | null, currency: string, status: TransactionStatus } }> | null } | null };
 
 export type DataSynchronizedSubscriptionVariables = Exact<{ [key: string]: never; }>;
 

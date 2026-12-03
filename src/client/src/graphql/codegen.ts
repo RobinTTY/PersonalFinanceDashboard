@@ -52,6 +52,8 @@ const config: CodegenConfig = {
           Date: { input: 'string', output: 'Date' },
           DateTime: 'Date',
           Decimal: 'number',
+          URL: 'string',
+          UUID: 'string',
         },
       },
     },

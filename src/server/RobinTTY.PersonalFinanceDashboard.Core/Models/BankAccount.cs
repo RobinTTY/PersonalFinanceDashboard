@@ -70,7 +70,6 @@ public class BankAccount : Account
     /// </summary>
     public BankAccount()
     {
-        Id = Guid.Empty;
         Iban = null;
         Bic = null;
         Bban = null;

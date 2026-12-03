@@ -28,7 +28,9 @@ export function BankAccountOverview({ accountIds }: BankAccountOverviewProps) {
       {institution && (
         <Group className={classes.bankHeader} gap="md" wrap="nowrap">
           <Avatar
-            src={institution.logoUri ? String(institution.logoUri) : undefined}
+            src={institution.logoUri}
+            // The name is shown next to the logo
+            alt=""
             radius="sm"
             size="lg"
             flex="0 0 auto"

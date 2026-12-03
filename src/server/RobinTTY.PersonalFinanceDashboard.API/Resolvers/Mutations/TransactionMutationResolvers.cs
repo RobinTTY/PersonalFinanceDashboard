@@ -33,8 +33,7 @@ public class TransactionMutationResolvers
             Payee = input.Payee,
             Payer = input.Payer,
             Description = input.Description,
-            ValueDate = input.ValueDate,
-            Id = null
+            ValueDate = input.ValueDate
         };
         var created = await repository.AddTransaction(transaction, input.AccountId, cancellationToken);
         return created is null ? new BankAccountNotFoundError(input.AccountId) : created;

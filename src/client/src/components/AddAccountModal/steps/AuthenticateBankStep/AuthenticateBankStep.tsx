@@ -78,19 +78,14 @@ export function AuthenticateBankStep({
 
   /** Shows the result of a status check and returns whether the bank granted access. */
   const applyStatus = useCallback((request: AuthenticationRequest | undefined) => {
-    if (request?.authenticationLink) {
-      setCurrentAuthLink(String(request.authenticationLink));
+    if (request) {
+      setCurrentAuthLink(request.authenticationLink);
     }
     if (request?.status !== AuthenticationStatus.Active) {
       return false;
     }
 
-    setAccountIds(
-      request.associatedAccounts
-        .map((account) => account.id)
-        .filter((id): id is NonNullable<typeof id> => id != null)
-        .map(String)
-    );
+    setAccountIds(request.associatedAccounts.map((account) => account.id));
     setAuthState(AuthenticationState.Success);
     onAuthenticatedRef.current?.();
     return true;

@@ -12,7 +12,7 @@ public sealed class InstitutionNotConnectableError(BankingInstitution institutio
     /// <summary>
     /// The id of the institution.
     /// </summary>
-    public Guid InstitutionId { get; } = institution.Id!.Value;
+    public Guid InstitutionId { get; } = institution.Id;
 
     /// <summary>
     /// Describes the error.

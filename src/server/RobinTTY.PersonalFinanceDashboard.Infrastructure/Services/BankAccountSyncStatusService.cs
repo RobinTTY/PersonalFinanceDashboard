@@ -24,7 +24,7 @@ public class BankAccountSyncStatusService(ApplicationDbContext dbContext, TimePr
         var accounts = await dbContext.BankAccounts
             .AsNoTracking()
             .Include(account => account.AssociatedAuthenticationRequests)
-            .Where(account => accountIds.Contains(account.Id!.Value))
+            .Where(account => accountIds.Contains(account.Id))
             .ToListAsync(cancellationToken);
 
         var metadataByAccount = (await dbContext.ThirdPartyDataRetrievalMetadata
@@ -36,8 +36,8 @@ public class BankAccountSyncStatusService(ApplicationDbContext dbContext, TimePr
             .ToLookup(metadata => metadata.SynchronizationEntityId!.Value);
 
         var utcNow = timeProvider.GetUtcNow().UtcDateTime;
-        return accounts.ToDictionary(account => account.Id!.Value,
-            account => GetSyncStatus(account, metadataByAccount[account.Id!.Value].ToList(), utcNow));
+        return accounts.ToDictionary(account => account.Id,
+            account => GetSyncStatus(account, metadataByAccount[account.Id].ToList(), utcNow));
     }
 
     private static SyncStatus GetSyncStatus(BankAccount account,

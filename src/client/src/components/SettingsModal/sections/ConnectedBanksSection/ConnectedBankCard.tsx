@@ -134,16 +134,12 @@ function AccountRow({ account }: { account: ConnectedBankAccount }) {
             </Text>
           </Group>
         )}
-        {account.id != null && (
-          <>
-            <Divider my={4} />
-            <IncludeInAnalyticsSwitch
-              accountId={String(account.id)}
-              includeInAnalytics={account.includeInAnalytics}
-              size="xs"
-            />
-          </>
-        )}
+        <Divider my={4} />
+        <IncludeInAnalyticsSwitch
+          accountId={account.id}
+          includeInAnalytics={account.includeInAnalytics}
+          size="xs"
+        />
       </Stack>
     </div>
   );
@@ -175,7 +171,9 @@ export function ConnectedBankCard({
       <Group justify="space-between" align="flex-start" wrap="nowrap">
         <Group gap="md" wrap="nowrap" style={{ minWidth: 0, flex: 1 }}>
           <Avatar
-            src={institution?.logoUri ? String(institution.logoUri) : undefined}
+            src={institution?.logoUri}
+            // The name is shown next to the logo
+            alt=""
             radius="sm"
             size="md"
             flex="0 0 auto"
@@ -199,12 +197,12 @@ export function ConnectedBankCard({
         </Group>
 
         <Group gap="xs" wrap="nowrap" flex="0 0 auto">
-          {needsReconnect && institution?.id != null && !institution.discontinued && (
+          {needsReconnect && institution && !institution.discontinued && (
             <Button
               size="compact-xs"
               variant="light"
               leftSection={<IconPlugConnected size={14} />}
-              onClick={() => onReconnect({ id: String(institution.id), name: institution.name })}
+              onClick={() => onReconnect({ id: institution.id, name: institution.name })}
             >
               Reconnect
             </Button>
@@ -243,7 +241,7 @@ export function ConnectedBankCard({
               <Accordion.Panel>
                 <Stack gap="sm">
                   {bank.associatedAccounts.map((account) => (
-                    <AccountRow key={String(account.id)} account={account} />
+                    <AccountRow key={account.id} account={account} />
                   ))}
                 </Stack>
               </Accordion.Panel>

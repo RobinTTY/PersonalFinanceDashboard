@@ -57,7 +57,7 @@ public class DataSynchronizer(
             return true;
 
         // So the accounts have their details and balances before the request is returned
-        foreach (var accountId in request.AssociatedAccounts.Select(account => account.Id!.Value).ToList())
+        foreach (var accountId in request.AssociatedAccounts.Select(account => account.Id).ToList())
             await bankAccountSyncHandler.SynchronizeData(accountId, cancellationToken: cancellationToken);
 
         trigger.RequestSynchronization();

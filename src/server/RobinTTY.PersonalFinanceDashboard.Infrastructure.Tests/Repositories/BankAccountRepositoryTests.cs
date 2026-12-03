@@ -19,15 +19,15 @@ public sealed class BankAccountRepositoryTests : IDisposable
         var account = TestData.Account(Guid.NewGuid());
         var otherAccount = TestData.Account(Guid.NewGuid());
         await _env.Seed(account, otherAccount);
-        await _env.Seed(Metadata(account.Id!.Value, ThirdPartyDataType.Transactions),
-            Metadata(account.Id!.Value, ThirdPartyDataType.BankAccounts),
-            Metadata(otherAccount.Id!.Value, ThirdPartyDataType.Transactions));
+        await _env.Seed(Metadata(account.Id, ThirdPartyDataType.Transactions),
+            Metadata(account.Id, ThirdPartyDataType.BankAccounts),
+            Metadata(otherAccount.Id, ThirdPartyDataType.Transactions));
 
         await using (var dbContext = _env.CreateDbContext())
         {
             var repository = new BankAccountRepository(dbContext, NullLogger<BankAccountRepository>.Instance,
                 _env.Time);
-            Assert.Equal(DeleteResult.Deleted, await repository.DeleteBankAccount(account.Id!.Value,
+            Assert.Equal(DeleteResult.Deleted, await repository.DeleteBankAccount(account.Id,
                 TestContext.Current.CancellationToken));
         }
 

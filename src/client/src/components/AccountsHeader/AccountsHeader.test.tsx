@@ -19,7 +19,7 @@ const c24Account: Account = {
   associatedInstitution: {
     __typename: 'BankingInstitution',
     name: 'C24 Bank',
-    logoUri: null,
+    logoUri: 'https://cdn-logos.gocardless.com/ais/C24_DEFFDEFF.png',
   },
   syncStatus: {
     __typename: 'SyncStatus',
@@ -41,7 +41,7 @@ const sparkasseAccount: Account = {
   associatedInstitution: {
     __typename: 'BankingInstitution',
     name: 'Sparkasse',
-    logoUri: null,
+    logoUri: 'https://logos.example/sparkasse.png',
   },
   syncStatus: {
     __typename: 'SyncStatus',
@@ -90,7 +90,7 @@ describe('AccountsHeader', () => {
     expect(screen.getByText('C24 Gemeinschaftskonto')).toBeInTheDocument();
   });
 
-  it('renders institution initials when no logo is available', () => {
+  it('renders institution initials when the logo fails to load', () => {
     render(
       <AccountsHeader
         currentAccount={c24Account}
@@ -100,6 +100,7 @@ describe('AccountsHeader', () => {
         onAddAccount={noop}
       />
     );
+    fireEvent.error(screen.getByRole('img', { name: 'C24 Bank' }));
     expect(screen.getByText('CB')).toBeInTheDocument();
   });
 

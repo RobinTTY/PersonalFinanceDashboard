@@ -95,7 +95,7 @@ export function ConnectedBanksSection() {
         <Stack gap="md">
           {banks.map((bank) => (
             <ConnectedBankCard
-              key={String(bank.id)}
+              key={bank.id}
               bank={bank}
               isDeleting={deleting && pendingDeletion?.id === bank.id}
               onRequestDelete={setPendingDeletion}

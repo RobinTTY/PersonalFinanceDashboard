@@ -33,7 +33,7 @@ export function SelectionCard({
     >
       <Group justify="space-between" wrap="nowrap">
         <Group wrap="nowrap" gap="sm" style={{ minWidth: 0 }}>
-          <Avatar src={logoUri} radius="sm" size="md" flex="0 0 auto">
+          <Avatar src={logoUri} alt="" radius="sm" size="md" flex="0 0 auto">
             {getInitials(name)}
           </Avatar>
           <Stack gap={3} style={{ minWidth: 0 }}>

@@ -17,7 +17,7 @@ function createBank(
     id: 'request-1',
     externalId: 'external-1',
     status: AuthenticationStatus.Active,
-    authenticationLink: null,
+    authenticationLink: 'https://localhost/link',
     createdAt: new Date(Date.now() - 30 * DAY),
     accessExpiresAt: new Date(Date.now() + 60 * DAY),
     institution: {
@@ -25,7 +25,7 @@ function createBank(
       id: 'institution-1',
       name: 'Test Bank',
       bic: 'TESTDEFFXXX',
-      logoUri: null,
+      logoUri: 'https://logos.example/test-bank.png',
       discontinued: false,
     },
     associatedAccounts: [
@@ -46,7 +46,7 @@ function createBank(
           id: 'institution-1',
           name: 'Test Bank',
           bic: 'TESTDEFFXXX',
-          logoUri: null,
+          logoUri: 'https://logos.example/test-bank.png',
           discontinued: false,
         },
         syncStatus: {

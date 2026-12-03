@@ -19,7 +19,7 @@ type AuthenticationRequest {
   associatedAccounts: [BankAccount!]!
   source: DataSource!
   externalId: String
-  id: UUID
+  id: UUID!
 }
 
 "The requested authentication request doesn't exist."
@@ -33,7 +33,7 @@ type AuthenticationRequestNotFoundError implements Error {
 type BankAccount {
   "How up to date the account is with the data source it originates from."
   syncStatus: SyncStatus! @cost(weight: "10")
-  id: UUID
+  id: UUID!
   name: String @cost(weight: "10")
   description: String @cost(weight: "10")
   providerName: String
@@ -102,7 +102,7 @@ type BankingInstitution {
   discontinued: Boolean!
   source: DataSource!
   externalId: String
-  id: UUID
+  id: UUID!
 }
 
 "The requested banking institution doesn't exist."
@@ -418,7 +418,7 @@ type Transaction {
   bankAccount: BankAccount
   source: DataSource!
   externalId: String
-  id: UUID
+  id: UUID!
 }
 
 "The requested transaction doesn't exist."

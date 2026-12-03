@@ -68,7 +68,7 @@ export const handlers = [
     'GetBankAccount',
     ({ variables }) => {
       const details = Object.values(bankAccountDetailsById);
-      const bankAccount = bankAccountDetailsById[String(variables.accountId)] ?? details[0] ?? null;
+      const bankAccount = bankAccountDetailsById[variables.accountId] ?? details[0] ?? null;
       return HttpResponse.json({ data: { bankAccount } });
     }
   ),

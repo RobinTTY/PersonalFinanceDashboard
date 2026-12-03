@@ -34,7 +34,7 @@ export function SelectBankStep({ selectedBank, onBankSelect }: SelectBankStepPro
   const banks =
     data?.bankingInstitutions?.edges
       ?.map((edge) => edge.node)
-      .filter((bank) => bank.source === DataSource.GoCardless && bank.id != null) ?? [];
+      .filter((bank) => bank.source === DataSource.GoCardless) ?? [];
 
   const filteredBanks = banks
     .filter((bank) => bank.name.toLowerCase().includes(bankSearch.toLowerCase()))
@@ -87,19 +87,17 @@ export function SelectBankStep({ selectedBank, onBankSelect }: SelectBankStepPro
                 }}
               >
                 {rowItems.map((bank) => {
-                  const bankId = String(bank.id);
-                  const logoUri = bank.logoUri ? String(bank.logoUri) : undefined;
                   const countries = bank.countries ?? [];
                   const visibleCountries = countries.slice(0, MAX_VISIBLE_COUNTRIES);
                   const hiddenCountryCount = countries.length - visibleCountries.length;
 
                   return (
                     <SelectionCard
-                      key={bankId}
-                      id={bankId}
+                      key={bank.id}
+                      id={bank.id}
                       optionName={bank.name}
-                      logoUri={logoUri}
-                      isSelected={selectedBank === bankId}
+                      logoUri={bank.logoUri}
+                      isSelected={selectedBank === bank.id}
                       onSelect={onBankSelect}
                       subtitle={
                         <Group gap={6} wrap="nowrap" style={{ minWidth: 0 }}>

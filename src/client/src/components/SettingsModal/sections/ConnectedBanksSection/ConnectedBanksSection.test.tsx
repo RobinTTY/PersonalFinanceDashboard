@@ -27,7 +27,7 @@ const connections: MockLink.MockedResponse = {
           id: AUTHENTICATION_ID,
           externalId: 'f1000000-0000-0000-0000-000000000001',
           status: 'ACTIVE',
-          authenticationLink: null,
+          authenticationLink: 'https://localhost/link',
           createdAt: '2026-11-01T00:00:00.000Z',
           accessExpiresAt: '2027-01-30T00:00:00.000Z',
           institution: {
@@ -35,7 +35,7 @@ const connections: MockLink.MockedResponse = {
             id: 'institution-1',
             name: 'Test Bank',
             bic: 'TESTDEFFXXX',
-            logoUri: null,
+            logoUri: 'https://logos.example/test-bank.png',
             discontinued: false,
           },
           associatedAccounts: [],

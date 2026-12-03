@@ -65,6 +65,7 @@ describe('SelectionCard', () => {
         logoUri="https://example.com/logo.png"
       />
     );
-    expect(screen.getByRole('img')).toHaveAttribute('src', 'https://example.com/logo.png');
+    // The logo is decorative, as the name is shown next to it
+    expect(screen.getByRole('presentation')).toHaveAttribute('src', 'https://example.com/logo.png');
   });
 });

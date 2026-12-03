@@ -87,7 +87,7 @@ public sealed class BankAccountSyncStatusServiceTests : IDisposable
         };
 
     private async Task<SyncStatus> GetSyncStatus(BankAccount account) =>
-        (await GetSyncStatuses(account.Id!.Value))[account.Id!.Value];
+        (await GetSyncStatuses(account.Id))[account.Id];
 
     private async Task<IReadOnlyDictionary<Guid, SyncStatus>> GetSyncStatuses(params Guid[] accountIds)
     {

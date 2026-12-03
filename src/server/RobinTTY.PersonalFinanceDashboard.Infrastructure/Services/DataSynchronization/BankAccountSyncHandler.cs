@@ -104,7 +104,7 @@ public class BankAccountSyncHandler(
         var updatedBankAccounts =
             await AddOrUpdateBankAccounts(provider.Source, fetchedBankAccounts, cancellationToken);
         await dataRetrievalMetadataService.ResetDataExpiry(provider.Source, ThirdPartyDataType.BankAccounts,
-            updatedBankAccounts.Select(account => account.Id!.Value).ToList(), cancellationToken);
+            updatedBankAccounts.Select(account => account.Id).ToList(), cancellationToken);
 
         logger.LogInformation("Synced {Count} bank accounts from {DataSource}", fetchedBankAccounts.Count,
             provider.Source);
@@ -125,12 +125,12 @@ public class BankAccountSyncHandler(
     {
         var accountsToFetch = new Dictionary<string, bool>();
         var dueAccountIds = await dataRetrievalMetadataService.GetEntitiesDueForRetrieval(source,
-            ThirdPartyDataType.BankAccounts, bankAccounts.Select(account => account.Id!.Value).ToList(),
+            ThirdPartyDataType.BankAccounts, bankAccounts.Select(account => account.Id).ToList(),
             cancellationToken);
 
         foreach (var bankAccount in bankAccounts)
         {
-            if (dueAccountIds.Contains(bankAccount.Id!.Value) || forceSync)
+            if (dueAccountIds.Contains(bankAccount.Id) || forceSync)
             {
                 accountsToFetch.Add(bankAccount.ExternalId!, bankAccount.Currency == null);
             }

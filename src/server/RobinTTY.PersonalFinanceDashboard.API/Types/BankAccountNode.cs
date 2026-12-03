@@ -35,7 +35,7 @@ public static partial class BankAccountNode
     public static async Task<SyncStatus> GetSyncStatus([Parent] BankAccount account,
         ISyncStatusByAccountIdDataLoader dataLoader, CancellationToken cancellationToken)
     {
-        return await dataLoader.LoadRequiredAsync(account.Id!.Value, cancellationToken);
+        return await dataLoader.LoadRequiredAsync(account.Id, cancellationToken);
     }
 
     [DataLoader]

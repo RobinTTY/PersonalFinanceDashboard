@@ -120,7 +120,7 @@ public sealed class DataSynchronizerTests : IDisposable
         await _env.Seed(request);
         _env.GoCardless.Respond(RequisitionPath(RequestId), RequisitionJson(RequestId, "CR", _env.UtcNow));
 
-        await _env.Synchronize(synchronizer => synchronizer.RefreshAuthenticationRequest(request.Id!.Value));
+        await _env.Synchronize(synchronizer => synchronizer.RefreshAuthenticationRequest(request.Id));
 
         Assert.False(IsSynchronizationRequested());
     }
@@ -156,7 +156,7 @@ public sealed class DataSynchronizerTests : IDisposable
     {
         var request = TestData.Request(RequestId, _env.UtcNow.AddDays(-1), TestData.Account(AccountId));
         await _env.Seed(request);
-        return request.Id!.Value;
+        return request.Id;
     }
 
     private bool IsSynchronizationRequested() => _env.Trigger.WaitForRequest(CancellationToken.None).IsCompleted;

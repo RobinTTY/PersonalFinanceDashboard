@@ -118,15 +118,11 @@ export function BankAccountCard({ accountId, onInstitutionLoaded }: BankAccountC
         )}
       </Stack>
 
-      {account.id != null && (
-        <>
-          <Divider my="sm" />
-          <IncludeInAnalyticsSwitch
-            accountId={String(account.id)}
-            includeInAnalytics={account.includeInAnalytics}
-          />
-        </>
-      )}
+      <Divider my="sm" />
+      <IncludeInAnalyticsSwitch
+        accountId={account.id}
+        includeInAnalytics={account.includeInAnalytics}
+      />
     </div>
   );
 }

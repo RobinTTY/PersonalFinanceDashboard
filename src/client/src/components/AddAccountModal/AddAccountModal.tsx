@@ -72,24 +72,20 @@ function AddAccountFlow({ opened, onClose, pendingAuth, reconnect }: AddAccountM
       return;
     }
 
-    const id = result.data?.createAuthenticationRequest?.authenticationRequest?.id;
-    const link =
-      result.data?.createAuthenticationRequest?.authenticationRequest?.authenticationLink;
-
-    if (id) {
-      const authId = String(id);
-      const authLink = link ? String(link) : undefined;
+    const request = result.data?.createAuthenticationRequest.authenticationRequest;
+    if (request) {
       setAuthState({
-        id: authId,
-        link: authLink,
+        id: request.id,
+        link: request.authenticationLink,
         isAuthenticated: false,
         autoCheck: false,
       });
 
-      if (authLink) {
-        pendingAuthStorage.write({ authenticationId: authId, authenticationLink: authLink });
-        window.open(authLink, '_blank', 'noopener,noreferrer');
-      }
+      pendingAuthStorage.write({
+        authenticationId: request.id,
+        authenticationLink: request.authenticationLink,
+      });
+      window.open(request.authenticationLink, '_blank', 'noopener,noreferrer');
 
       setStep(3);
     }

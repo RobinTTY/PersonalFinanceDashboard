@@ -374,7 +374,7 @@ public sealed class TransactionSyncHandlerTests : IDisposable
         await using var dbContext = _env.CreateDbContext();
         var account = await dbContext.BankAccounts.SingleAsync(account =>
             account.ExternalId == accountExternalId.ToString());
-        return account.Id!.Value;
+        return account.Id;
     }
 
     private async Task<List<Transaction>> GetTransactions(Guid accountExternalId)

@@ -44,10 +44,7 @@ export function AccountsPage() {
   });
   const hasMoreAccounts = accountsData?.bankAccounts?.pageInfo.hasNextPage ?? false;
 
-  const accounts = useMemo(
-    () => accountsData?.bankAccounts?.nodes?.filter((acc) => acc.id != null) ?? [],
-    [accountsData]
-  );
+  const accounts = useMemo(() => accountsData?.bankAccounts?.nodes ?? [], [accountsData]);
 
   const [accountId, setAccountId] = useState<string | null>(null);
 
@@ -59,14 +56,14 @@ export function AccountsPage() {
     if (accounts.length === 0) {
       return;
     }
-    const selectionExists = accountId != null && accounts.some((a) => String(a.id) === accountId);
+    const selectionExists = accountId != null && accounts.some((a) => a.id === accountId);
     if (!selectionExists) {
-      setAccountId(String(accounts[0].id));
+      setAccountId(accounts[0].id);
     }
   }, [accounts, accountId]);
 
   const currentAccount = useMemo(
-    () => accounts.find((a) => String(a.id) === accountId) ?? null,
+    () => accounts.find((a) => a.id === accountId) ?? null,
     [accounts, accountId]
   );
 
@@ -118,16 +115,16 @@ export function AccountsPage() {
     }
 
     fetchingMoreRef.current = true;
+    // The account id is taken over from the query's variables
     fetchMore({
       variables: {
-        accountId,
         first: PAGE_SIZE,
         after: pageInfo.endCursor,
       },
     }).finally(() => {
       fetchingMoreRef.current = false;
     });
-  }, [virtualItems, edges.length, pageInfo, fetchMore, accountId]);
+  }, [virtualItems, edges.length, pageInfo, fetchMore]);
 
   // Waiting on bank accounts query; account list not yet available
   const showAccountsLoader = isFetchingAccounts;

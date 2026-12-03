@@ -17,7 +17,7 @@ const c24Account: Account = {
   associatedInstitution: {
     __typename: 'BankingInstitution',
     name: 'C24 Bank',
-    logoUri: null,
+    logoUri: 'https://cdn-logos.gocardless.com/ais/C24_DEFFDEFF.png',
   },
   syncStatus: {
     __typename: 'SyncStatus',
@@ -39,7 +39,7 @@ const sparkasseAccount: Account = {
   associatedInstitution: {
     __typename: 'BankingInstitution',
     name: 'Sparkasse',
-    logoUri: null,
+    logoUri: 'https://logos.example/sparkasse.png',
   },
   syncStatus: {
     __typename: 'SyncStatus',
