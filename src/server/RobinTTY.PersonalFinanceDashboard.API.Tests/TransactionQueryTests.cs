@@ -114,6 +114,91 @@ public class TransactionQueryTests(ApiFactory factory) : IClassFixture<ApiFactor
             page.GetProperty("nodes").EnumerateArray().Select(node => node.GetProperty("counterparty").GetString()));
     }
 
+    [Theory]
+    [InlineData("rewe", new[] { -10, -20, -30 })]
+    [InlineData("  GROCERIES ", new[] { -30 })]
+    [InlineData("50%", new[] { -40 })]
+    [InlineData("%", new[] { -40 })]
+    [InlineData("_", new int[0])]
+    public async Task TransactionsByAccountId_Search_FindsTheTextInAnyTextFieldRegardlessOfCase(string search,
+        int[] expectedAmounts)
+    {
+        var account = TestData.ManualAccount();
+        account.Transactions.AddRange(
+            TestData.Transaction(Guid.NewGuid(), account, -10m, valueDate: new DateTime(2026, 11, 14), payee: "REWE"),
+            TestData.Transaction(Guid.NewGuid(), account, -20m, valueDate: new DateTime(2026, 11, 13),
+                description: "Card payment Rewe Markt"),
+            TestData.Transaction(Guid.NewGuid(), account, -30m, "Groceries", "Weekly shopping at rewe",
+                new DateTime(2026, 11, 12)),
+            TestData.Transaction(Guid.NewGuid(), account, -40m, notes: "50% off", valueDate: new DateTime(2026, 11, 11),
+                payee: "IKEA"));
+        await factory.Seed(account);
+
+        var page = (await _client.PostGraphQl("""
+                                              query($id: UUID!, $search: String) {
+                                                transactionsByAccountId(accountId: $id, search: $search, first: 10) { nodes { amount } }
+                                              }
+                                              """, new { id = account.Id, search })).Data("transactionsByAccountId");
+
+        Assert.Equal(expectedAmounts.Select(amount => (decimal)amount), Amounts(page));
+    }
+
+    [Fact]
+    public async Task TransactionsByAccountId_OldestFirst_PagesFromTheOldestTransaction()
+    {
+        var account = await SeedAccountWithTransactions(-10m, -20m, -30m);
+        const string query = """
+                             query($id: UUID!, $after: String) {
+                               transactionsByAccountId(accountId: $id, order: OLDEST_FIRST, first: 2, after: $after) {
+                                 nodes { amount }
+                                 pageInfo { endCursor }
+                               }
+                             }
+                             """;
+
+        var firstPage = (await _client.PostGraphQl(query, new { id = account.Id, after = (string?)null }))
+            .Data("transactionsByAccountId");
+        var endCursor = firstPage.GetProperty("pageInfo").GetProperty("endCursor").GetString();
+        var secondPage = (await _client.PostGraphQl(query, new { id = account.Id, after = endCursor }))
+            .Data("transactionsByAccountId");
+
+        Assert.Equal([-30m, -20m], Amounts(firstPage));
+        Assert.Equal([-10m], Amounts(secondPage));
+    }
+
+    [Fact]
+    public async Task TransactionsByAccountId_Where_FiltersByDateRangeAndCategory()
+    {
+        var account = TestData.ManualAccount();
+        account.Transactions.AddRange(
+            TestData.Transaction(Guid.NewGuid(), account, -10m, "Groceries", valueDate: new DateTime(2026, 11, 30)),
+            TestData.Transaction(Guid.NewGuid(), account, -20m, "Groceries", valueDate: new DateTime(2026, 11, 1)),
+            TestData.Transaction(Guid.NewGuid(), account, -30m, "Rent", valueDate: new DateTime(2026, 11, 15)),
+            TestData.Transaction(Guid.NewGuid(), account, -40m, "Groceries", valueDate: new DateTime(2026, 12, 1)),
+            TestData.Transaction(Guid.NewGuid(), account, -50m, "Groceries", valueDate: new DateTime(2026, 10, 31)));
+        await factory.Seed(account);
+
+        var page = (await _client.PostGraphQl("""
+                                              query($id: UUID!) {
+                                                transactionsByAccountId(accountId: $id, first: 10, where: {
+                                                  date: { gte: "2026-11-01T00:00:00Z", lt: "2026-12-01T00:00:00Z" }
+                                                  category: { eq: "Groceries" }
+                                                }) { nodes { amount } }
+                                              }
+                                              """, new { id = account.Id })).Data("transactionsByAccountId");
+
+        Assert.Equal([-10m, -20m], Amounts(page));
+    }
+
+    [Fact]
+    public async Task Transactions_Where_CannotFilterByAmount()
+    {
+        var response = await _client.PostGraphQl(
+            "query { transactions(first: 10, where: { amount: { lt: 0 } }) { nodes { amount } } }");
+
+        Assert.Contains("amount", response.GetProperty("errors")[0].GetProperty("message").GetString());
+    }
+
     [Fact]
     public async Task Transactions_ArePagedNewestFirstAndIncludeTheirAccount()
     {

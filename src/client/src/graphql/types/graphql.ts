@@ -124,7 +124,7 @@ export type BankAccountFilterInput = {
   providerDescription?: InputMaybe<StringOperationFilterInput>;
   providerName?: InputMaybe<StringOperationFilterInput>;
   source?: InputMaybe<DataSourceOperationFilterInput>;
-  transactions?: InputMaybe<ListFilterInputTypeOfTransactionFilterInput>;
+  transactions?: InputMaybe<ListTransactionFilterInput>;
 };
 
 /** The requested bank account doesn't exist. */
@@ -494,18 +494,18 @@ export type ListFilterInputTypeOfBankAccountFilterInput = {
   some?: InputMaybe<BankAccountFilterInput>;
 };
 
-export type ListFilterInputTypeOfTransactionFilterInput = {
-  all?: InputMaybe<TransactionFilterInput>;
-  any?: InputMaybe<Scalars['Boolean']['input']>;
-  none?: InputMaybe<TransactionFilterInput>;
-  some?: InputMaybe<TransactionFilterInput>;
-};
-
 export type ListStringOperationFilterInput = {
   all?: InputMaybe<StringOperationFilterInput>;
   any?: InputMaybe<Scalars['Boolean']['input']>;
   none?: InputMaybe<StringOperationFilterInput>;
   some?: InputMaybe<StringOperationFilterInput>;
+};
+
+export type ListTransactionFilterInput = {
+  all?: InputMaybe<TransactionFilterInput>;
+  any?: InputMaybe<Scalars['Boolean']['input']>;
+  none?: InputMaybe<TransactionFilterInput>;
+  some?: InputMaybe<TransactionFilterInput>;
 };
 
 /** AuthenticationRequest related mutation resolvers. */
@@ -730,9 +730,15 @@ export type Query = {
    * between two days (UTC). There is one result per currency, the one with the most transactions first.
    */
   spendingByPayee: Array<SpendingByPayee>;
-  /** Look up transactions. */
+  /**
+   * Look up transactions. A search finds the transactions whose payer, payee, description, category or notes
+   * contain the text, ignoring the case of ASCII letters.
+   */
   transactions: Maybe<TransactionsConnection>;
-  /** Look up transactions of an account. */
+  /**
+   * Look up transactions of an account. A search finds the transactions whose payer, payee, description, category
+   * or notes contain the text, ignoring the case of ASCII letters.
+   */
   transactionsByAccountId: Maybe<TransactionsByAccountIdConnection>;
 };
 
@@ -802,6 +808,9 @@ export type QueryTransactionsArgs = {
   before?: InputMaybe<Scalars['String']['input']>;
   first?: InputMaybe<Scalars['Int']['input']>;
   last?: InputMaybe<Scalars['Int']['input']>;
+  order?: TransactionOrder;
+  search?: InputMaybe<Scalars['String']['input']>;
+  where?: InputMaybe<TransactionFilterInput>;
 };
 
 
@@ -812,6 +821,9 @@ export type QueryTransactionsByAccountIdArgs = {
   before?: InputMaybe<Scalars['String']['input']>;
   first?: InputMaybe<Scalars['Int']['input']>;
   last?: InputMaybe<Scalars['Int']['input']>;
+  order?: TransactionOrder;
+  search?: InputMaybe<Scalars['String']['input']>;
+  where?: InputMaybe<TransactionFilterInput>;
 };
 
 export type SetBankAccountIncludeInAnalyticsError = BankAccountNotFoundError;
@@ -924,26 +936,16 @@ export type Transaction = {
 };
 
 export type TransactionFilterInput = {
-  amount?: InputMaybe<DecimalOperationFilterInput>;
   and?: InputMaybe<Array<TransactionFilterInput>>;
-  bankAccount?: InputMaybe<BankAccountFilterInput>;
-  bankTransactionId?: InputMaybe<StringOperationFilterInput>;
-  bookingDate?: InputMaybe<DateTimeOperationFilterInput>;
   category?: InputMaybe<StringOperationFilterInput>;
   currency?: InputMaybe<StringOperationFilterInput>;
   date?: InputMaybe<DateTimeOperationFilterInput>;
   description?: InputMaybe<StringOperationFilterInput>;
-  externalId?: InputMaybe<StringOperationFilterInput>;
-  id?: InputMaybe<UuidOperationFilterInput>;
-  notes?: InputMaybe<StringOperationFilterInput>;
   or?: InputMaybe<Array<TransactionFilterInput>>;
   payee?: InputMaybe<StringOperationFilterInput>;
-  payeeIban?: InputMaybe<StringOperationFilterInput>;
   payer?: InputMaybe<StringOperationFilterInput>;
-  payerIban?: InputMaybe<StringOperationFilterInput>;
   source?: InputMaybe<DataSourceOperationFilterInput>;
   status?: InputMaybe<TransactionStatusOperationFilterInput>;
-  valueDate?: InputMaybe<DateTimeOperationFilterInput>;
 };
 
 /** The requested transaction doesn't exist. */
@@ -954,6 +956,11 @@ export type TransactionNotFoundError = Error & {
   /** Describes the error. */
   message: Scalars['String']['output'];
 };
+
+export enum TransactionOrder {
+  NewestFirst = 'NEWEST_FIRST',
+  OldestFirst = 'OLDEST_FIRST'
+}
 
 export enum TransactionStatus {
   Booked = 'BOOKED',

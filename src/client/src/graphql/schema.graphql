@@ -353,10 +353,16 @@ type Query {
   spendingByPayee("The first day to include." from: Date! "The last day to include." to: Date!): [SpendingByPayee!]! @cost(weight: "10")
   "Look up the transactions counted as the spending of a payee in spendingByPayee, the most recent first."
   payeeTransactions("The first day to include." from: Date! "The last day to include." to: Date! "The currency of the transactions." currency: String! "The payee, or null for the transactions without a payee." payee: String "Returns the first _n_ elements from the list." first: Int "Returns the elements in the list that come after the specified cursor." after: String "Returns the last _n_ elements from the list." last: Int "Returns the elements in the list that come before the specified cursor." before: String): PayeeTransactionsConnection @listSize(assumedSize: 50, slicingArguments: [ "first", "last" ], slicingArgumentDefaultValue: 10, sizedFields: [ "edges", "nodes" ], requireOneSlicingArgument: false) @cost(weight: "10")
-  "Look up transactions."
-  transactions("Returns the first _n_ elements from the list." first: Int "Returns the elements in the list that come after the specified cursor." after: String "Returns the last _n_ elements from the list." last: Int "Returns the elements in the list that come before the specified cursor." before: String): TransactionsConnection @listSize(assumedSize: 50, slicingArguments: [ "first", "last" ], slicingArgumentDefaultValue: 10, sizedFields: [ "edges", "nodes" ], requireOneSlicingArgument: false) @cost(weight: "10")
-  "Look up transactions of an account."
-  transactionsByAccountId("The id of the account to retrieve." accountId: UUID! "Returns the first _n_ elements from the list." first: Int "Returns the elements in the list that come after the specified cursor." after: String "Returns the last _n_ elements from the list." last: Int "Returns the elements in the list that come before the specified cursor." before: String): TransactionsByAccountIdConnection @listSize(assumedSize: 50, slicingArguments: [ "first", "last" ], slicingArgumentDefaultValue: 10, sizedFields: [ "edges", "nodes" ], requireOneSlicingArgument: false) @cost(weight: "10")
+  """
+  Look up transactions. A search finds the transactions whose payer, payee, description, category or notes
+  contain the text, ignoring the case of ASCII letters.
+  """
+  transactions("Text to search the transactions for." search: String "The order of the transactions, by their date." order: TransactionOrder! = NEWEST_FIRST "Returns the first _n_ elements from the list." first: Int "Returns the elements in the list that come after the specified cursor." after: String "Returns the last _n_ elements from the list." last: Int "Returns the elements in the list that come before the specified cursor." before: String where: TransactionFilterInput @cost(weight: "10")): TransactionsConnection @listSize(assumedSize: 50, slicingArguments: [ "first", "last" ], slicingArgumentDefaultValue: 10, sizedFields: [ "edges", "nodes" ], requireOneSlicingArgument: false) @cost(weight: "10")
+  """
+  Look up transactions of an account. A search finds the transactions whose payer, payee, description, category
+  or notes contain the text, ignoring the case of ASCII letters.
+  """
+  transactionsByAccountId("The id of the account to retrieve." accountId: UUID! "Text to search the transactions for." search: String "The order of the transactions, by their date." order: TransactionOrder! = NEWEST_FIRST "Returns the first _n_ elements from the list." first: Int "Returns the elements in the list that come after the specified cursor." after: String "Returns the last _n_ elements from the list." last: Int "Returns the elements in the list that come before the specified cursor." before: String where: TransactionFilterInput @cost(weight: "10")): TransactionsByAccountIdConnection @listSize(assumedSize: 50, slicingArguments: [ "first", "last" ], slicingArgumentDefaultValue: 10, sizedFields: [ "edges", "nodes" ], requireOneSlicingArgument: false) @cost(weight: "10")
 }
 
 type SetBankAccountIncludeInAnalyticsPayload {
@@ -554,7 +560,7 @@ input BankAccountFilterInput {
   description: StringOperationFilterInput
   balance: DecimalOperationFilterInput
   currency: StringOperationFilterInput
-  transactions: ListFilterInputTypeOfTransactionFilterInput
+  transactions: ListTransactionFilterInput
   source: DataSourceOperationFilterInput
   externalId: StringOperationFilterInput
   id: UuidOperationFilterInput
@@ -730,17 +736,17 @@ input ListFilterInputTypeOfBankAccountFilterInput {
   any: Boolean @cost(weight: "10")
 }
 
-input ListFilterInputTypeOfTransactionFilterInput {
-  all: TransactionFilterInput @cost(weight: "10")
-  none: TransactionFilterInput @cost(weight: "10")
-  some: TransactionFilterInput @cost(weight: "10")
-  any: Boolean @cost(weight: "10")
-}
-
 input ListStringOperationFilterInput {
   all: StringOperationFilterInput @cost(weight: "10")
   none: StringOperationFilterInput @cost(weight: "10")
   some: StringOperationFilterInput @cost(weight: "10")
+  any: Boolean @cost(weight: "10")
+}
+
+input ListTransactionFilterInput {
+  all: TransactionFilterInput @cost(weight: "10")
+  none: TransactionFilterInput @cost(weight: "10")
+  some: TransactionFilterInput @cost(weight: "10")
   any: Boolean @cost(weight: "10")
 }
 
@@ -769,24 +775,14 @@ input StringOperationFilterInput {
 input TransactionFilterInput {
   and: [TransactionFilterInput!]
   or: [TransactionFilterInput!]
-  bankTransactionId: StringOperationFilterInput
-  status: TransactionStatusOperationFilterInput
-  bookingDate: DateTimeOperationFilterInput
-  valueDate: DateTimeOperationFilterInput
   date: DateTimeOperationFilterInput
-  payer: StringOperationFilterInput
-  payee: StringOperationFilterInput
-  payerIban: StringOperationFilterInput
-  payeeIban: StringOperationFilterInput
-  description: StringOperationFilterInput
-  amount: DecimalOperationFilterInput
+  status: TransactionStatusOperationFilterInput
+  source: DataSourceOperationFilterInput
   currency: StringOperationFilterInput
   category: StringOperationFilterInput
-  notes: StringOperationFilterInput
-  bankAccount: BankAccountFilterInput
-  source: DataSourceOperationFilterInput
-  externalId: StringOperationFilterInput
-  id: UuidOperationFilterInput
+  payer: StringOperationFilterInput
+  payee: StringOperationFilterInput
+  description: StringOperationFilterInput
 }
 
 input TransactionStatusOperationFilterInput {
@@ -879,6 +875,11 @@ enum SyncState {
   UP_TO_DATE
   RETRYING
   NEEDS_REAUTHENTICATION
+}
+
+enum TransactionOrder {
+  NEWEST_FIRST
+  OLDEST_FIRST
 }
 
 enum TransactionStatus {

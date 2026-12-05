@@ -1,8 +1,10 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using RobinTTY.PersonalFinanceDashboard.Api.Resolvers.Subscriptions;
+using RobinTTY.PersonalFinanceDashboard.Api.Types;
 using RobinTTY.PersonalFinanceDashboard.Api.Utility;
 using RobinTTY.PersonalFinanceDashboard.Core.DataProviders;
+using RobinTTY.PersonalFinanceDashboard.Core.Models;
 using RobinTTY.PersonalFinanceDashboard.Infrastructure;
 using RobinTTY.PersonalFinanceDashboard.Infrastructure.Repositories;
 using RobinTTY.PersonalFinanceDashboard.Infrastructure.Services;
@@ -53,7 +55,9 @@ public static class ServiceCollectionExtensions
                 // Enables efficient querying of the underlying db via projections
                 .AddProjections()
                 // Enables filtering of query results (e.g. filtering based on a certain property)
-                .AddFiltering()
+                .AddFiltering(convention => convention.AddDefaults()
+                    // Also used where transactions are filtered as part of another type
+                    .BindRuntimeType<Transaction, TransactionFilterInputType>())
                 // Notifies clients of synchronized data
                 .AddInMemorySubscriptions()
                 .ModifyOptions(options => { options.StripLeadingIFromInterface = true; })

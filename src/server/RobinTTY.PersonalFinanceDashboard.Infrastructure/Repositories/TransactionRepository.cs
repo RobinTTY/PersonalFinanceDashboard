@@ -29,22 +29,45 @@ public class TransactionRepository
     }
 
     /// <summary>
-    /// Gets all <see cref="Transaction"/>s, the newest first.
+    /// Gets all <see cref="Transaction"/>s.
     /// </summary>
-    /// <returns>A list of all <see cref="Transaction"/>s.</returns>
-    public IQueryable<Transaction> GetTransactions() =>
-        _dbContext.Transactions
-            .OrderByDescending(transaction => transaction.Date)
-            // Same-day transactions need a fixed order to be paged
-            .ThenBy(transaction => transaction.Id);
+    /// <param name="search">Text that the payer, payee, description, category or notes contain, ignoring the case of
+    /// ASCII letters. <c>null</c> or whitespace matches all transactions.</param>
+    /// <param name="order">The order of the transactions.</param>
+    /// <returns>The matched <see cref="Transaction"/>s.</returns>
+    public IQueryable<Transaction> GetTransactions(string? search = null,
+        TransactionOrder order = TransactionOrder.NewestFirst)
+    {
+        var transactions = _dbContext.Transactions.AsQueryable();
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var pattern = $"%{EscapeLikePattern(search.Trim())}%";
+            transactions = transactions.Where(transaction =>
+                EF.Functions.Like(transaction.Payer, pattern, LikeEscapeCharacter) ||
+                EF.Functions.Like(transaction.Payee, pattern, LikeEscapeCharacter) ||
+                EF.Functions.Like(transaction.Description, pattern, LikeEscapeCharacter) ||
+                EF.Functions.Like(transaction.Category, pattern, LikeEscapeCharacter) ||
+                EF.Functions.Like(transaction.Notes, pattern, LikeEscapeCharacter));
+        }
+
+        var ordered = order == TransactionOrder.OldestFirst
+            ? transactions.OrderBy(transaction => transaction.Date)
+            : transactions.OrderByDescending(transaction => transaction.Date);
+        // Same-day transactions need a fixed order to be paged
+        return ordered.ThenBy(transaction => transaction.Id);
+    }
 
     /// <summary>
-    /// Gets all transactions associated with an account, the newest first.
+    /// Gets all transactions associated with an account.
     /// </summary>
     /// <param name="accountId">The account id the transactions are associated with.</param>
+    /// <param name="search">Text that the payer, payee, description, category or notes contain, see
+    /// <see cref="GetTransactions"/>.</param>
+    /// <param name="order">The order of the transactions.</param>
     /// <returns>A list of matched <see cref="Transaction"/>s.</returns>
-    public IQueryable<Transaction> GetTransactionsByAccountId(Guid accountId) =>
-        GetTransactions()
+    public IQueryable<Transaction> GetTransactionsByAccountId(Guid accountId, string? search = null,
+        TransactionOrder order = TransactionOrder.NewestFirst) =>
+        GetTransactions(search, order)
             .Where(transaction => transaction.BankAccount != null && transaction.BankAccount.Id == accountId);
 
     /// <summary>
@@ -115,4 +138,12 @@ public class TransactionRepository
         await _dbContext.Transactions.Where(t => t.Id == transactionId).ExecuteDeleteAsync(cancellationToken);
         return DeleteResult.Deleted;
     }
+
+    private const string LikeEscapeCharacter = "\\";
+
+    // So that searching for "%" or "_" finds them instead of matching anything
+    private static string EscapeLikePattern(string text) => text
+        .Replace(LikeEscapeCharacter, LikeEscapeCharacter + LikeEscapeCharacter)
+        .Replace("%", LikeEscapeCharacter + "%")
+        .Replace("_", LikeEscapeCharacter + "_");
 }
